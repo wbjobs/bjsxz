@@ -49,6 +49,20 @@ export class RedisCacheService {
         }
     }
     /**
+     * 原子地设置一个带过期时间的键，仅当键不存在时成功（用于分布式锁）
+     * @param key 键
+     * @param value 值
+     * @param seconds 过期时间，s
+     * @returns 是否设置成功
+     */
+    async setNx(key: string, value: any, seconds: number): Promise<boolean> {
+        if (!this.client) {
+            await this.getClient();
+        }
+        const res = await this.client.set(this.REDIS_KEY + key, value, 'EX', seconds, 'NX');
+        return res === 'OK';
+    }
+    /**
      * 获取过期剩余时间
      * @param key 
      * @returns 剩余秒

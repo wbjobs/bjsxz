@@ -21,7 +21,11 @@ import { WxMpDto } from './dto/wx-mp.dto';
 import { WxMpUserDto } from './dto/wx-mp-user.dto';
 const WxPay = require('wechatpay-node-v3');
 /**
- * 
+ * 公众号用户全量拉取并发锁 redis key
+ */
+const WX_MP_SYNC_LOCK = 'WX_MP_SYNC_LOCK';
+/**
+ *
  * 微信公众号相关api
  */
 @Injectable()
@@ -65,63 +69,81 @@ export class WxMPApiService {
         }
     }
     /**
-     * 获取微信公众号用户信息
+     * 获取微信公众号用户信息。
+     * 进入即获取并发锁（SET NX）；未取到锁则跳过本次全量拉取，保护所有调用方（cron/手动队列/既有接口/verifyWeChatBinding）。
+     * 取到锁则在 try/finally 内执行拉取，finally 释放锁。
+     * @returns 取到锁：{ total, newCount, deletedCount, skipped:false }；未取到锁：{ skipped:true }
      */
     async getAllMpUserInfo(req: any): Promise<any> {
-        const wxMpApi = await this.init();
-        const getAll = async (next_openid = ""): Promise<string[]> => {
-            try {
-                // 查询微信公众号的用户，并存储
-                const { total, count, data, next_openid: n_openid } = await wxMpApi.getUserList(next_openid);
-                let res = [];
-                if (data.openid) {
-                    res = res.concat(data.openid);
-                }
-                if (total > 10000 && data?.openid && data.openid.length == 10000) {
-                    res = res.concat(await getAll(n_openid));
-                }
-                return res;
-            } catch (e) {
-                throw new Error(e);
-            }
-
+        const lockVal = UUID();
+        const locked = await this.redisCacheService.setNx(WX_MP_SYNC_LOCK, lockVal, 1800);
+        if (!locked) {
+            this.logger.warn('已有公众号用户同步在执行，跳过本次全量拉取');
+            return { skipped: true };
         }
-        let openids: string[] = await getAll();
-        console.log('总数', openids.length);
-        if (openids.length > 0) {
-            // 清理取消关注的用户
-            await this.wxMpUserService.deleteNotInOpenIds(openids);
-            // 计算需要插入的用户
-            openids = await this.wxMpUserService.getNewUser(openids);
-            console.log('新用户', openids);
-            let start = 0;
-            let end = 99;
-            let now = new Date();
-            let userInfoList = [];
-            const install = async () => {
-                console.log('批次', start + '-' + end);
-                const hundred = openids.slice(start, end);
-                now = new Date(now.getTime() + start);
-                // 查询微信公众号用户的，详情并存储
-                const { user_info_list } = await wxMpApi.batchGetUserDetails({ user_list: hundred.map(str => { return { openid: str, lang: 'zh_CN' } }) })
-                user_info_list.map((item, i) => {
-                    const d = new WxMpUserDto(item, req);
-                    d.addDate = new Date(now.getTime() + i);
-                    d.updateDate = new Date(now.getTime() + i);
-                    // console.log(d);
-                    userInfoList.push(d);
-                });
-                if (openids.length > (end + 1)) {
-                    start = end;
-                    end += 100;
-                    await install();
+        try {
+            const wxMpApi = await this.init();
+            const getAll = async (next_openid = ""): Promise<string[]> => {
+                try {
+                    // 查询微信公众号的用户，并存储
+                    const { total, count, data, next_openid: n_openid } = await wxMpApi.getUserList(next_openid);
+                    let res = [];
+                    if (data.openid) {
+                        res = res.concat(data.openid);
+                    }
+                    if (total > 10000 && data?.openid && data.openid.length == 10000) {
+                        res = res.concat(await getAll(n_openid));
+                    }
+                    return res;
+                } catch (e) {
+                    throw new Error(e);
                 }
-                return '完成';
+
             }
+            let openids: string[] = await getAll();
+            console.log('总数', openids.length);
+            const total = openids.length;
+            let deletedCount = 0;
+            let newCount = 0;
             if (openids.length > 0) {
-                await install();
-                return await this.wxMpUserService.installMany(userInfoList);
+                // 清理取消关注的用户
+                deletedCount = await this.wxMpUserService.deleteNotInOpenIds(openids);
+                // 计算需要插入的用户
+                openids = await this.wxMpUserService.getNewUser(openids);
+                console.log('新用户', openids);
+                newCount = openids.length;
+                let start = 0;
+                let end = 99;
+                let now = new Date();
+                let userInfoList = [];
+                const install = async () => {
+                    console.log('批次', start + '-' + end);
+                    const hundred = openids.slice(start, end);
+                    now = new Date(now.getTime() + start);
+                    // 查询微信公众号用户的，详情并存储
+                    const { user_info_list } = await wxMpApi.batchGetUserDetails({ user_list: hundred.map(str => { return { openid: str, lang: 'zh_CN' } }) })
+                    user_info_list.map((item, i) => {
+                        const d = new WxMpUserDto(item, req);
+                        d.addDate = new Date(now.getTime() + i);
+                        d.updateDate = new Date(now.getTime() + i);
+                        // console.log(d);
+                        userInfoList.push(d);
+                    });
+                    if (openids.length > (end + 1)) {
+                        start = end;
+                        end += 100;
+                        await install();
+                    }
+                    return '完成';
+                }
+                if (openids.length > 0) {
+                    await install();
+                    await this.wxMpUserService.installMany(userInfoList);
+                }
             }
+            return { total, newCount, deletedCount, skipped: false };
+        } finally {
+            await this.redisCacheService.del(WX_MP_SYNC_LOCK);
         }
     }
     /**

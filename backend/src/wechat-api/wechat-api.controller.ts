@@ -12,6 +12,8 @@ import { WeChatApiService } from './wechat-api.service';
 import { WsGateway } from 'src/web-socket/ws.gateway';
 import { WxMPApiService } from './wx-mp-api.service';
 import { MemberManagementService } from 'src/member-management/member-management.service';
+import { CreateTaskService } from 'src/task-management/create-task.service';
+import { WX_TASK_TYPE, WxTaskDto } from './dto/wx-task.dto';
 
 @ApiTags('微信相关API')
 @Controller('wechat')
@@ -23,7 +25,8 @@ export class WeChatApiController {
         private systemLogService: SystemLogService,
         private redisCacheService: RedisCacheService,
         private memberManagementService: MemberManagementService,
-        private wsGateway: WsGateway
+        private wsGateway: WsGateway,
+        private createTaskService: CreateTaskService
     ) { };
 
     @Get('toMessage/:socketId')
@@ -47,6 +50,21 @@ export class WeChatApiController {
             console.log(e);
             rsp.warring(e.toString());
         }
+        return rsp;
+    }
+    @Get('forceSyncMpUser')
+    @AuthTag('forceSyncMpUser')
+    @ApiOperation({ description: '手动强制补跑公众号用户同步（忽略开关与节流，走队列异步执行）' })
+    @UseGuards(JwtAuthGuard, PowerGuard)
+    async forceSyncMpUser(@Req() req: any): Promise<ResponseInfoDto<any>> {
+        const rsp = new ResponseInfoDto<any>(req);
+        try {
+            await this.createTaskService.createTask(new WxTaskDto(WX_TASK_TYPE.拉取微信公众号订阅用户, undefined, true));
+            rsp.success('已提交同步任务', null);
+        } catch (e) {
+            rsp.warring(e.toString());
+        }
+        this.systemLogService.create('微信公众号', `手动强制补跑公众号用户同步,${rsp.message}`, req);
         return rsp;
     }
     @Get('createQRUrl')

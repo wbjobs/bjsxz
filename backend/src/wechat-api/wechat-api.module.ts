@@ -26,7 +26,8 @@ import { TaskManagementModule } from 'src/task-management/task-management.module
         MemberManagementModule,
         RedisCacheModule,
         SystemConfigModule,
-        WSModule
+        WSModule,
+        TaskManagementModule
     ],
     providers: [WeChatApiService, WxTaskService, WxMpUserService, WxMPApiService],
     exports: [WeChatApiService, WxTaskService, WxMpUserService, WxMPApiService],
