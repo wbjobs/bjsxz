@@ -81,6 +81,12 @@
         </div>
       </template>
     </el-upload>
+    <FilePreview
+      v-if="props.configGroupItem.dom == 'File' && previewFile"
+      :src="previewFile.url"
+      :file-name="previewFile.name"
+      style="margin-top: 6px"
+    />
     <h5 v-if="!props.configGroupItem?.allowFetch">
       {{ props.resData?.isSet ? "已设置" : "未设置" }}
     </h5>
@@ -95,6 +101,7 @@ import type { UploadInstance, UploadUserFile } from "element-plus";
 import { alertWarning } from "@/utils/message";
 import axios from "axios";
 import { SystemConfigDto } from "@/api/dto/SystemConfigDto";
+import FilePreview from "@/views/components/FilePreview.vue";
 const props = defineProps({
   configGroupItem: {
     type: ConfigGroupItem,
@@ -127,10 +134,12 @@ const selectValue = ref([
   },
 ]);
 const fileList = ref<UploadUserFile[]>([]);
+const previewFile = ref<{ url: string; name: string } | null>(null);
 const uploadSuccess = (res: any) => {
   const { status, data, message } = res;
   if (status == 1) {
     modelValue.value = JSON.stringify(data);
+    previewFile.value = { url: data.url, name: data.fileName };
   } else {
     alertWarning(message);
   }
@@ -171,6 +180,7 @@ watchEffect(async () => {
             url: fileObj.url,
           },
         ];
+        previewFile.value = { url: fileObj.url, name: fileObj.fileName };
       }
     } else {
       modelValue.value = props.resData.confValue;

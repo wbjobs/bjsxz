@@ -12,8 +12,9 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { Response } from 'express';
 import { PageRequestDto } from 'src/common-dto/page-request.dto';
 import { RedisCacheService } from 'src/redis-cache/redis-cache.service';
-import { isImage, isOffice } from './dto/file-type.dto';
+import { getPreviewCategory } from './dto/file-type.dto';
 import { UUID } from 'src/utils/random-tools';
+import { createReadStream, statSync, existsSync } from 'fs';
 
 @ApiTags('文件管理')
 @Controller('file')
@@ -75,49 +76,73 @@ export class FileUploadController {
     }
 
     @Get('privateTemp/:viewUUID')
-    @ApiOperation({ description: '获取临时开放私有文件' })
+    @ApiOperation({ description: '获取临时开放私有文件,按类型内联预览,视频支持Range' })
     async getPrivateFileTemp(@Param('viewUUID') viewUUID: string, @Res() res: Response, @Req() req: any): Promise<any> {
         const fileUUID = await this.redisCacheService.get(viewUUID);
-        if (fileUUID) {
-            const { readStream, file } = await this.fileUploadService.getFileByUUID(fileUUID);
-            res.contentType(
-                file.contentType,
-            );
-            res.attachment(
-                `${fileUUID}_${file.fileName}`,
-            );
-            if (file.path.endsWith('pdf')) {
-                res.setHeader('Content-Disposition', `inline; filename=${fileUUID}_${file.fileName}`)
-            }
-            readStream.pipe(res);
-        } else {
+        if (!fileUUID) {
             res.json(new ResponseInfoDto(req).error('链接已过期'));
             res.send();
+            return;
         }
+        const { file } = await this.fileUploadService.getFileByUUID(fileUUID, true);
+        if (!file || !existsSync(file.path)) {
+            res.json(new ResponseInfoDto(req).error('找不到对应文件'));
+            res.send();
+            return;
+        }
+        const fileType = file.path.split('.').pop()?.toLowerCase();
+        const category = getPreviewCategory(fileType);
+        const dispositionName = encodeURIComponent(`${fileUUID}_${file.fileName}`);
+        res.contentType(file.contentType);
+        if (category === 'video') {
+            const size = statSync(file.path).size;
+            const range = req.headers['range'];
+            res.setHeader('Accept-Ranges', 'bytes');
+            res.setHeader('Content-Disposition', `inline; filename=${dispositionName}`);
+            if (range) {
+                const [startStr, endStr] = range.replace(/bytes=/, '').split('-');
+                const start = parseInt(startStr, 10) || 0;
+                const end = endStr ? parseInt(endStr, 10) : size - 1;
+                const safeEnd = Math.min(end, size - 1);
+                const chunkSize = safeEnd - start + 1;
+                res.status(206);
+                res.setHeader('Content-Range', `bytes ${start}-${safeEnd}/${size}`);
+                res.setHeader('Content-Length', chunkSize);
+                createReadStream(file.path, { start, end: safeEnd }).pipe(res);
+            } else {
+                res.setHeader('Content-Length', size);
+                createReadStream(file.path).pipe(res);
+            }
+            return;
+        }
+        // image / pdf / office 内联预览；其余兜底为附件下载
+        const disposition = category === 'download' ? 'attachment' : 'inline';
+        res.setHeader('Content-Disposition', `${disposition}; filename=${dispositionName}`);
+        createReadStream(file.path).pipe(res);
     }
     @Get('downPrivateTemp/:fileUUID')
     @AuthTag('downPrivateTemp')
-    @ApiOperation({ description: 'downPrivateTemp:下载私有文件,office类型的数据生成临时开放数据,30分钟过期' })
+    @ApiOperation({ description: 'downPrivateTemp:获取私有文件临时预览信息,可预览类型(图片/pdf/视频/office)生成viewUUID,30分钟过期;其余返回previewable:false由前端走下载' })
     @UseGuards(JwtAuthGuard, PowerGuard)
     async downPrivateTemp(@Param("fileUUID") fileUUID: string, @Res() res: Response, @Req() req: any): Promise<any> {
-        const viewUUID = UUID();
-        const { readStream, file } = await this.fileUploadService.getFileByUUID(fileUUID);
-        const fileType = file.path.split('.').pop();
-        if (isOffice(fileType) || isImage(fileType)) {
-            await this.redisCacheService.set(viewUUID, file.UUID, 30 * 60);
-            res.json(new ResponseInfoDto(req).success('成功', { viewUUID, fileType, file }));
+        const { file } = await this.fileUploadService.getFileByUUID(fileUUID, true);
+        if (!file) {
+            res.json(new ResponseInfoDto(req).error('找不到对应文件'));
             res.send();
-        } else {
-            res.contentType(
-                file.contentType,
-            );
-            res.attachment(
-                `${file._id}_${file.fileName}`,
-            );
-            // btoa弃用，编码：Buffer.from(str, 'utf8').toString('base64'); 解码：Buffer.from(base64, 'base64').toString('utf8')
-            res.setHeader('file-Name', Buffer.from(encodeURI(`${file._id}${file.fileName}`), 'utf8').toString('base64'));
-            readStream.pipe(res);
+            return;
         }
+        const fileType = file.path.split('.').pop()?.toLowerCase();
+        const category = getPreviewCategory(fileType);
+        const baseInfo = { category, fileType, contentType: file.contentType, fileName: file.fileName };
+        if (category === 'download') {
+            res.json(new ResponseInfoDto(req).success('成功', { ...baseInfo, previewable: false }));
+            res.send();
+            return;
+        }
+        const viewUUID = UUID();
+        await this.redisCacheService.set(viewUUID, file.UUID, 30 * 60);
+        res.json(new ResponseInfoDto(req).success('成功', { ...baseInfo, previewable: true, viewUUID, file }));
+        res.send();
     }
     @Get('downPrivate/:fileUUID')
     @AuthTag('downPrivate')

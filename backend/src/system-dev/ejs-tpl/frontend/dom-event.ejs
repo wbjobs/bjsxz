@@ -130,8 +130,10 @@
             <%=VModule %> = temp;
         }
     };
+    const <%=fieldEnName %>FilePreviewRef = ref();
     const <%=fieldEnName %>Preview = (file: any) => {
-        console.log("handlePreview",file);
+        const url = file?.response?.data?.url || file?.url;
+        <%=fieldEnName %>FilePreviewRef.value?.open(url);
     };
     const <%=fieldEnName %>Exceed = (files: any, fileList: any): any => {
         console.log("handleExceed", fileList);

@@ -113,7 +113,8 @@
         :file-list="<%=fieldEnName %>FileList"
         :headers="{ Authorization: `Bearer ${getToken()}` }">
         <el-button size="small" type="primary">点击上传</el-button>
-    </el-upload><% }  if(dom=="Image") {%>
+    </el-upload>
+    <FilePreview ref="<%=fieldEnName %>FilePreviewRef" style="display: none" /><% }  if(dom=="Image") {%>
     <div>
         <el-upload
             v-model:file-list="<%=fieldEnName %>FileList"

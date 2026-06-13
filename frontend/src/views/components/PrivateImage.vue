@@ -4,7 +4,7 @@
       style="width: 100%"
       :src="url"
       :preview-src-list="previewSrcList"
-      :initial-index="1"
+      :initial-index="0"
       fit="cover"
       preview-teleported="true"
       :zoom-rate="0.8"
@@ -15,37 +15,35 @@
 </template>
 <script lang="ts" setup>
 import { onMounted, ref } from "vue";
-import { getPrivateFile } from "@/utils/request";
+import { resolvePreviewInfo } from "@/utils/fileUrl";
 import { alertWarning } from "@/utils/message";
 
 const props = defineProps({
   src: { type: String },
   srcArr: { type: Array<string>, default: () => [] },
 });
-const url = ref<string>();
-const loading = ref(false);
+const url = ref<string>("");
 const previewSrcList = ref(new Array<string>());
-const getPrivateFileUrl = async (src: string) => {
-  if (src.startsWith("blob")) {
-    return src;
-  } else {
-    return await getPrivateFile(src);
-  }
+
+// 统一走临时访问逻辑解析为可内联的 URL；blob: 地址（如新上传未保存的预览）直接透传
+const toViewUrl = async (src: string) => {
+  if (!src) return "";
+  if (src.startsWith("blob")) return src;
+  const info = await resolvePreviewInfo(src);
+  return info?.previewUrl || "";
 };
 
 onMounted(async () => {
   if (props?.src || props.srcArr.length > 0) {
-    loading.value = true;
     if (props.srcArr.length > 0) {
-      url.value = await getPrivateFileUrl(props.srcArr[0]);
-      previewSrcList.value = await Promise.all(
-        props.srcArr.map(async (item) => await getPrivateFileUrl(item))
-      );
+      previewSrcList.value = (
+        await Promise.all(props.srcArr.map((item) => toViewUrl(item)))
+      ).filter(Boolean);
+      url.value = previewSrcList.value[0] || "";
     } else if (props.src) {
-      url.value = await getPrivateFileUrl(props.src);
-      previewSrcList.value = [url.value];
+      url.value = await toViewUrl(props.src);
+      previewSrcList.value = url.value ? [url.value] : [];
     }
-    loading.value = false;
   } else {
     alertWarning("图片地址为空无法加载");
   }

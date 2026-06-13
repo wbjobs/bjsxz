@@ -34,7 +34,8 @@
 <script lang="ts" setup>
 import { ref, reactive, <%if(fieldList.filter(item => item.dom == 'MoreText').length) {%> onBeforeUnmount, shallowRef <%}%>} from "vue";
 import axios from "axios";
-import PrivateImage from "@/views/components/PrivateImage.vue";
+import PrivateImage from "@/views/components/PrivateImage.vue";<%if(fieldList.filter(item => item.dom == 'File').length) {%>
+import FilePreview from "@/views/components/FilePreview.vue";<%}%>
 import { btnShow } from "@/utils/buttonShow";
 import { getToken } from "@/utils/authTokenUtil";
 import { viewIcon } from "@/utils/enum/iconBase64";
@@ -132,7 +133,7 @@ const initOtherValue = (data: <%=getBigModuleTitle(moduleConf.nameEn) %>Dto) => 
       <%=fieldList[i].nameEn %>FileArr.map(item => {
         if (item) {
           let [name,url] = item.split(",");
-          url = "/api" + url;
+          <%if(fieldList[i].dom=='Image'){%>url = "/api" + url;<%}%>
           <%=fieldList[i].nameEn %>FileList.value.push({ name, url });
         }
       })

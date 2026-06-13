@@ -38,8 +38,10 @@
           />
           <% } else if(fieldList[i].dom == "PrivateImage") { %>
             <PrivateImage
-            :srcArr="scope.row.<%=fieldList[i].nameEn %>.split(';').map((item: string) => item.split(',')[1] ? `/api${item.split(',')[1]}` : '').filter((item: any) => Boolean(item))"
+            :srcArr="scope.row.<%=fieldList[i].nameEn %>.split(';').map((item: string) => item.split(',')[1] || '').filter((item: any) => Boolean(item))"
           />
+            <% } else if(fieldList[i].dom == "File") { %>
+            <FilePreviewList :value="scope.row.<%=fieldList[i].nameEn %>" />
             <% } else { %>
           {{ scope.row.<%=fieldList[i].nameEn %> }}<% } %>
         </template>
@@ -129,7 +131,8 @@ export default {
 <script lang="ts" setup>
 import { ref } from "vue";
 import axios from "axios";
-import PrivateImage from "@/views/components/PrivateImage.vue";
+import PrivateImage from "@/views/components/PrivateImage.vue";<%if(fieldList.filter(item => item.dom == 'File').length) {%>
+import FilePreviewList from "@/views/components/FilePreviewList.vue";<%}%>
 import { Delete, Edit } from "@element-plus/icons-vue";
 import { btnShow } from "@/utils/buttonShow";
 import <%=getBigModuleTitle(moduleConf.nameEn) %>Form from "@/views/<%=getSmallModuleTitle(moduleConf.nameEn) %>/components/<%=getBigModuleTitle(moduleConf.nameEn) %>Form.vue";
