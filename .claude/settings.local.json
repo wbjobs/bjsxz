@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm i:*)",
+      "Bash(pnpm install:*)",
+      "Bash(npx -y pnpm@9 install)",
+      "Bash(npx jest:*)",
+      "Bash(node tmp-validate-config.js)",
+      "Bash(rm -f tmp-validate-config.js)",
+      "Bash(npm run:*)",
+      "Bash(echo \"exit=$?\")"
+    ]
+  }
+}

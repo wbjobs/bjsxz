@@ -89,7 +89,7 @@ export class MpTplMsgRequestDto {
     /**
      * 通知财务有提现
      */
-    notifyTheFinanceDepartmentToWithdrawFunds(withdrawal: WithdrawalManagement) {
+    notifyTheFinanceDepartmentToWithdrawFunds(withdrawal: WithdrawalManagement, templateId: string, url: string) {
         /**
          * 用户提现后，通知财务有人提现
          * 内容：
@@ -100,15 +100,46 @@ export class MpTplMsgRequestDto {
          * 地址：
          * 
          */
-        this.template_id = 'Il1L3c200BPNQaJmFaQyC485UvUQFA2Jh3Ov3ozkP8o';
-        const withdrawalPersonName = withdrawal.withdrawal == DC0012.会员提现
+        this.template_id = templateId;
+        const withdrawalPersonName = withdrawal.reviewedCheckType == DC0012.会员提现
             ? `会员-${JSON.parse(withdrawal.userSnapshot).name}`
             : `服务人员-${JSON.parse(withdrawal.userSnapshot).name}`;
         this.data = {
             "keyword1": dataItem(withdrawalPersonName),
-            "keyword2": dataItem(`${(withdrawal.amount / 100).toFixed(2)}元`),
+            "keyword2": dataItem(yuan(withdrawal.amount)),
         };
-        // TODO:点击后进入提现申请审核页面
+        // 点击后进入后台提现审核列表
+        this.url = url;
+        return this;
+    }
+    /**
+     * 通知提现用户：审核通过
+     * @param withdrawal 提现记录
+     * @param templateId 模板ID（来自配置 DC00150004）
+     */
+    notifyUserWithdrawalApproved(withdrawal: WithdrawalManagement, templateId: string) {
+        this.template_id = templateId;
+        this.data = {
+            "keyword1": dataItem(yuan(withdrawal.amount)),
+            "keyword2": dataItem('通过'),
+            "keyword3": dataItem(withdrawal.withdrawalNo),
+        };
+        this.miniprogram.pagepath = WALLET_WITHDRAWAL_PAGE;
+        return this;
+    }
+    /**
+     * 通知提现用户：审核拒绝
+     * @param withdrawal 提现记录
+     * @param templateId 模板ID（来自配置 DC00150005）
+     */
+    notifyUserWithdrawalRejected(withdrawal: WithdrawalManagement, templateId: string) {
+        this.template_id = templateId;
+        this.data = {
+            "keyword1": dataItem(yuan(withdrawal.amount)),
+            "keyword2": dataItem('拒绝'),
+            "keyword3": dataItem(withdrawal.rejectReason),
+        };
+        this.miniprogram.pagepath = WALLET_WITHDRAWAL_PAGE;
         return this;
     }
     /**
@@ -167,3 +198,5 @@ export class MpTplMsgRequestDto {
 const dataItem = (value: string) => {
     return { value };
 };
+const yuan = (fen: number) => `${(fen / 100).toFixed(2)}元`;
+const WALLET_WITHDRAWAL_PAGE = '/wallet/WithdrawalApplication';

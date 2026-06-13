@@ -25856,6 +25856,88 @@ db.getCollection("datadictionaries").insert([ {
     __v: NumberInt("0")
 } ]);
 db.getCollection("datadictionaries").insert([ {
+    _id: ObjectId("dc0015dc00150000000000a0"),
+    dicName: "财务提现通知配置",
+    dicType: NumberInt("1"),
+    dicCode: "DC0015",
+    remarks: "提现申请创建/审核通过/拒绝的可配置公众号通知",
+    isSystem: true,
+    addDate: ISODate("2026-06-14T00:00:00.000Z"),
+    __v: NumberInt("0")
+} ]);
+db.getCollection("datadictionaries").insert([ {
+    _id: ObjectId("dc0015dc00150000000000a1"),
+    dicName: "启用通知",
+    dicType: NumberInt("2"),
+    dicClass: "DC0015",
+    dicCode: "DC00150001",
+    value: "",
+    remarks: "总开关，关闭后三种通知都不发送",
+    isSystem: true,
+    addDate: ISODate("2026-06-14T00:00:00.000Z"),
+    __v: NumberInt("0")
+} ]);
+db.getCollection("datadictionaries").insert([ {
+    _id: ObjectId("dc0015dc00150000000000a2"),
+    dicName: "财务接收人",
+    dicType: NumberInt("2"),
+    dicClass: "DC0015",
+    dicCode: "DC00150002",
+    value: "",
+    remarks: "接收提现申请通知的财务unionid，多个用英文逗号分隔",
+    isSystem: true,
+    addDate: ISODate("2026-06-14T00:00:00.000Z"),
+    __v: NumberInt("0")
+} ]);
+db.getCollection("datadictionaries").insert([ {
+    _id: ObjectId("dc0015dc00150000000000a3"),
+    dicName: "申请创建模板ID",
+    dicType: NumberInt("2"),
+    dicClass: "DC0015",
+    dicCode: "DC00150003",
+    value: "",
+    remarks: "通知财务的公众号模板消息ID",
+    isSystem: true,
+    addDate: ISODate("2026-06-14T00:00:00.000Z"),
+    __v: NumberInt("0")
+} ]);
+db.getCollection("datadictionaries").insert([ {
+    _id: ObjectId("dc0015dc00150000000000a4"),
+    dicName: "审核通过模板ID",
+    dicType: NumberInt("2"),
+    dicClass: "DC0015",
+    dicCode: "DC00150004",
+    value: "",
+    remarks: "通知提现用户审核通过的公众号模板消息ID",
+    isSystem: true,
+    addDate: ISODate("2026-06-14T00:00:00.000Z"),
+    __v: NumberInt("0")
+} ]);
+db.getCollection("datadictionaries").insert([ {
+    _id: ObjectId("dc0015dc00150000000000a5"),
+    dicName: "拒绝模板ID",
+    dicType: NumberInt("2"),
+    dicClass: "DC0015",
+    dicCode: "DC00150005",
+    value: "",
+    remarks: "通知提现用户被拒绝的公众号模板消息ID",
+    isSystem: true,
+    addDate: ISODate("2026-06-14T00:00:00.000Z"),
+    __v: NumberInt("0")
+} ]);
+db.getCollection("datadictionaries").insert([ {
+    _id: ObjectId("dc0015dc00150000000000a6"),
+    dicName: "审核列表跳转地址",
+    dicType: NumberInt("2"),
+    dicClass: "DC0015",
+    dicCode: "DC00150006",
+    value: "",
+    remarks: "财务点击通知后跳转的后台提现审核列表完整地址(https)",
+    isSystem: true,
+    addDate: ISODate("2026-06-14T00:00:00.000Z"),
+    __v: NumberInt("0")
+} ]);
+db.getCollection("datadictionaries").insert([ {
     _id: ObjectId("6621fc9d860c1f3f563f31d9"),
     dicName: "产品分类",
     dicType: NumberInt("2"),
@@ -26174,7 +26256,7 @@ db.getCollection("systemconfigs").insert([ {
     _id: ObjectId("64fee7b0d12e59ce60069fc1"),
     confType: "DC0000",
     confSelect: "DC00000001",
-    confValue: "{\"group\":[{\"name\":\"小程序用户角色绑定\",\"configItem\":[{\"confType\":\"DC0008\",\"confSelect\":\"DC00080001\",\"labelName\":\"游客\",\"allowFetch\":true,\"description\":\"\",\"dom\":\"MoreSelect\",\"dataUrl\":\"/api/rolePermissions/getList\",\"dataLabel\":\"roleName\",\"dataValue\":\"_id\",\"sortAsc\":0}],\"sortAsc\":0},{\"name\":\"小程序相关配置\",\"configItem\":[{\"description\":\"appID\",\"sortAsc\":1,\"allowFetch\":true,\"dom\":\"Input\",\"confSelect\":\"DC00040001\",\"confType\":\"DC0004\",\"labelName\":\"appID\"},{\"confType\":\"DC0004\",\"confSelect\":\"DC00040002\",\"labelName\":\"appSecrt\",\"allowFetch\":false,\"description\":\"appSecrt，可设置不能查看\",\"dom\":\"Password\",\"sortAsc\":1}],\"sortDesc\":2,\"sortAsc\":2},{\"name\":\"微信公众号配置\",\"configItem\":[{\"confType\":\"DC0014\",\"confSelect\":\"DC00140001\",\"labelName\":\"appid\",\"allowFetch\":true,\"description\":\"\",\"dom\":\"Input\",\"sortAsc\":0},{\"confType\":\"DC0014\",\"confSelect\":\"DC00140002\",\"labelName\":\"secret\",\"allowFetch\":false,\"isOpen\":false,\"description\":\"\",\"dom\":\"Password\",\"sortAsc\":0}],\"sortAsc\":3},{\"name\":\"微信支付配置\",\"configItem\":[{\"confType\":\"DC0005\",\"confSelect\":\"DC00050002\",\"labelName\":\"商户号mchid\",\"allowFetch\":true,\"description\":\"商户号mchid\",\"dom\":\"Input\",\"sortAsc\":0},{\"confType\":\"DC0005\",\"confSelect\":\"DC00050001\",\"labelName\":\"应用appid\",\"allowFetch\":true,\"description\":\"应用appid\",\"dom\":\"Input\",\"sortAsc\":1},{\"confType\":\"DC0005\",\"confSelect\":\"DC00050007\",\"labelName\":\"APIv3密钥\",\"allowFetch\":false,\"description\":\"APIv3密钥，可设置不能查看\",\"dom\":\"Input\",\"sortAsc\":2},{\"confType\":\"DC0005\",\"confSelect\":\"DC00050003\",\"labelName\":\"api证书\",\"allowFetch\":false,\"description\":\"apiclient_cert.pem，可设置不能查看\",\"dom\":\"File\",\"sortAsc\":5},{\"confType\":\"DC0005\",\"confSelect\":\"DC00050004\",\"labelName\":\"api密钥\",\"allowFetch\":false,\"description\":\"apiclient_key.pem，可设置不能查看\",\"dom\":\"File\",\"sortAsc\":5}],\"sortDesc\":0,\"sortAsc\":3},{\"name\":\"短信参数配置\",\"configItem\":[{\"confType\":\"DC0003\",\"confSelect\":\"DC00030003\",\"labelName\":\"是否启用\",\"allowFetch\":true,\"description\":\"\",\"dom\":\"Swatch\",\"sortAsc\":1,\"defaultValue\":\"false\"},{\"confType\":\"DC0003\",\"confSelect\":\"DC00030001\",\"labelName\":\"accessKeyId\",\"allowFetch\":false,\"description\":\"云片网accessKeyId，可设置不能查看\",\"dom\":\"Password\",\"sortAsc\":2}],\"sortDesc\":0,\"sortAsc\":9,\"linkArr\":[{\"linkName\":\"云片网\",\"linkUrl\":\"https://www.yunpian.com/console/#/iframe?path=admin\"}]},{\"name\":\"七牛云设置\",\"linkArr\":[{\"linkName\":\"开发指南\",\"linkUrl\":\"https://developer.qiniu.com/kodo/8596/development-guidelines\"}],\"configItem\":[{\"confType\":\"DC0009\",\"confSelect\":\"DC00090001\",\"labelName\":\"启用\",\"allowFetch\":true,\"isOpen\":true,\"description\":\"\",\"dom\":\"Swatch\",\"sortAsc\":0,\"defaultValue\":\"false\"},{\"confType\":\"DC0009\",\"confSelect\":\"DC00090002\",\"labelName\":\"AccessKey\",\"allowFetch\":false,\"description\":\"用户密钥\",\"dom\":\"Password\",\"sortAsc\":0},{\"confType\":\"DC0009\",\"confSelect\":\"DC00090003\",\"labelName\":\"SecretKey\",\"allowFetch\":false,\"description\":\"加密密钥\",\"dom\":\"Password\",\"sortAsc\":0,\"isOpen\":true},{\"confType\":\"DC0009\",\"confSelect\":\"DC00090004\",\"labelName\":\"公开空间\",\"allowFetch\":true,\"description\":\"公开空间名称\",\"dom\":\"Input\",\"sortAsc\":0},{\"confType\":\"DC0009\",\"confSelect\":\"DC00090007\",\"labelName\":\"公开空间域名\",\"allowFetch\":true,\"description\":\"公开空间域名\",\"dom\":\"Input\",\"sortAsc\":0},{\"confType\":\"DC0009\",\"confSelect\":\"DC00090005\",\"labelName\":\"私有空间\",\"allowFetch\":true,\"description\":\"私有空间\",\"dom\":\"Input\",\"sortAsc\":0},{\"confType\":\"DC0009\",\"confSelect\":\"DC00090006\",\"labelName\":\"私有空间域名\",\"allowFetch\":true,\"description\":\"私有空间域名\",\"dom\":\"Input\",\"sortAsc\":0}],\"sortAsc\":10}]}",
+    confValue: "{\"group\":[{\"name\":\"小程序用户角色绑定\",\"configItem\":[{\"confType\":\"DC0008\",\"confSelect\":\"DC00080001\",\"labelName\":\"游客\",\"allowFetch\":true,\"description\":\"\",\"dom\":\"MoreSelect\",\"dataUrl\":\"/api/rolePermissions/getList\",\"dataLabel\":\"roleName\",\"dataValue\":\"_id\",\"sortAsc\":0}],\"sortAsc\":0},{\"name\":\"小程序相关配置\",\"configItem\":[{\"description\":\"appID\",\"sortAsc\":1,\"allowFetch\":true,\"dom\":\"Input\",\"confSelect\":\"DC00040001\",\"confType\":\"DC0004\",\"labelName\":\"appID\"},{\"confType\":\"DC0004\",\"confSelect\":\"DC00040002\",\"labelName\":\"appSecrt\",\"allowFetch\":false,\"description\":\"appSecrt，可设置不能查看\",\"dom\":\"Password\",\"sortAsc\":1}],\"sortDesc\":2,\"sortAsc\":2},{\"name\":\"微信公众号配置\",\"configItem\":[{\"confType\":\"DC0014\",\"confSelect\":\"DC00140001\",\"labelName\":\"appid\",\"allowFetch\":true,\"description\":\"\",\"dom\":\"Input\",\"sortAsc\":0},{\"confType\":\"DC0014\",\"confSelect\":\"DC00140002\",\"labelName\":\"secret\",\"allowFetch\":false,\"isOpen\":false,\"description\":\"\",\"dom\":\"Password\",\"sortAsc\":0}],\"sortAsc\":3},{\"name\":\"微信支付配置\",\"configItem\":[{\"confType\":\"DC0005\",\"confSelect\":\"DC00050002\",\"labelName\":\"商户号mchid\",\"allowFetch\":true,\"description\":\"商户号mchid\",\"dom\":\"Input\",\"sortAsc\":0},{\"confType\":\"DC0005\",\"confSelect\":\"DC00050001\",\"labelName\":\"应用appid\",\"allowFetch\":true,\"description\":\"应用appid\",\"dom\":\"Input\",\"sortAsc\":1},{\"confType\":\"DC0005\",\"confSelect\":\"DC00050007\",\"labelName\":\"APIv3密钥\",\"allowFetch\":false,\"description\":\"APIv3密钥，可设置不能查看\",\"dom\":\"Input\",\"sortAsc\":2},{\"confType\":\"DC0005\",\"confSelect\":\"DC00050003\",\"labelName\":\"api证书\",\"allowFetch\":false,\"description\":\"apiclient_cert.pem，可设置不能查看\",\"dom\":\"File\",\"sortAsc\":5},{\"confType\":\"DC0005\",\"confSelect\":\"DC00050004\",\"labelName\":\"api密钥\",\"allowFetch\":false,\"description\":\"apiclient_key.pem，可设置不能查看\",\"dom\":\"File\",\"sortAsc\":5}],\"sortDesc\":0,\"sortAsc\":3},{\"name\":\"短信参数配置\",\"configItem\":[{\"confType\":\"DC0003\",\"confSelect\":\"DC00030003\",\"labelName\":\"是否启用\",\"allowFetch\":true,\"description\":\"\",\"dom\":\"Swatch\",\"sortAsc\":1,\"defaultValue\":\"false\"},{\"confType\":\"DC0003\",\"confSelect\":\"DC00030001\",\"labelName\":\"accessKeyId\",\"allowFetch\":false,\"description\":\"云片网accessKeyId，可设置不能查看\",\"dom\":\"Password\",\"sortAsc\":2}],\"sortDesc\":0,\"sortAsc\":9,\"linkArr\":[{\"linkName\":\"云片网\",\"linkUrl\":\"https://www.yunpian.com/console/#/iframe?path=admin\"}]},{\"name\":\"七牛云设置\",\"linkArr\":[{\"linkName\":\"开发指南\",\"linkUrl\":\"https://developer.qiniu.com/kodo/8596/development-guidelines\"}],\"configItem\":[{\"confType\":\"DC0009\",\"confSelect\":\"DC00090001\",\"labelName\":\"启用\",\"allowFetch\":true,\"isOpen\":true,\"description\":\"\",\"dom\":\"Swatch\",\"sortAsc\":0,\"defaultValue\":\"false\"},{\"confType\":\"DC0009\",\"confSelect\":\"DC00090002\",\"labelName\":\"AccessKey\",\"allowFetch\":false,\"description\":\"用户密钥\",\"dom\":\"Password\",\"sortAsc\":0},{\"confType\":\"DC0009\",\"confSelect\":\"DC00090003\",\"labelName\":\"SecretKey\",\"allowFetch\":false,\"description\":\"加密密钥\",\"dom\":\"Password\",\"sortAsc\":0,\"isOpen\":true},{\"confType\":\"DC0009\",\"confSelect\":\"DC00090004\",\"labelName\":\"公开空间\",\"allowFetch\":true,\"description\":\"公开空间名称\",\"dom\":\"Input\",\"sortAsc\":0},{\"confType\":\"DC0009\",\"confSelect\":\"DC00090007\",\"labelName\":\"公开空间域名\",\"allowFetch\":true,\"description\":\"公开空间域名\",\"dom\":\"Input\",\"sortAsc\":0},{\"confType\":\"DC0009\",\"confSelect\":\"DC00090005\",\"labelName\":\"私有空间\",\"allowFetch\":true,\"description\":\"私有空间\",\"dom\":\"Input\",\"sortAsc\":0},{\"confType\":\"DC0009\",\"confSelect\":\"DC00090006\",\"labelName\":\"私有空间域名\",\"allowFetch\":true,\"description\":\"私有空间域名\",\"dom\":\"Input\",\"sortAsc\":0}],\"sortAsc\":10},{\"name\":\"财务提现通知\",\"configItem\":[{\"confType\":\"DC0015\",\"confSelect\":\"DC00150001\",\"labelName\":\"启用通知\",\"allowFetch\":true,\"description\":\"总开关，关闭后申请创建/审核通过/拒绝三种通知都不发送\",\"dom\":\"Swatch\",\"sortAsc\":0,\"defaultValue\":\"false\"},{\"confType\":\"DC0015\",\"confSelect\":\"DC00150002\",\"labelName\":\"财务接收人\",\"allowFetch\":true,\"description\":\"接收提现申请通知的财务unionid，多个用英文逗号分隔\",\"dom\":\"Input\",\"sortAsc\":1},{\"confType\":\"DC0015\",\"confSelect\":\"DC00150003\",\"labelName\":\"申请创建模板ID\",\"allowFetch\":true,\"description\":\"通知财务的公众号模板消息ID\",\"dom\":\"Input\",\"sortAsc\":2},{\"confType\":\"DC0015\",\"confSelect\":\"DC00150004\",\"labelName\":\"审核通过模板ID\",\"allowFetch\":true,\"description\":\"通知提现用户审核通过的公众号模板消息ID\",\"dom\":\"Input\",\"sortAsc\":3},{\"confType\":\"DC0015\",\"confSelect\":\"DC00150005\",\"labelName\":\"拒绝模板ID\",\"allowFetch\":true,\"description\":\"通知提现用户被拒绝的公众号模板消息ID\",\"dom\":\"Input\",\"sortAsc\":4},{\"confType\":\"DC0015\",\"confSelect\":\"DC00150006\",\"labelName\":\"审核列表跳转地址\",\"allowFetch\":true,\"description\":\"财务点击通知后跳转的后台提现审核列表完整地址(https)\",\"dom\":\"Input\",\"sortAsc\":5}],\"sortAsc\":11}]}",
     isSet: true,
     allowFetch: true,
     isOpen: false,
@@ -26413,6 +26495,84 @@ db.getCollection("systemconfigs").insert([ {
     remarks: "",
     __v: NumberInt("0"),
     isOpen: false
+} ]);
+db.getCollection("systemconfigs").insert([ {
+    _id: ObjectId("dc0015dc00150000000000b1"),
+    addUser: "",
+    addDate: ISODate("2026-06-14T00:00:00.000Z"),
+    updateUser: "",
+    updateDate: ISODate("2026-06-14T00:00:00.000Z"),
+    fileIds: [ ],
+    confSelect: "DC00150001",
+    isSet: false,
+    allowFetch: true,
+    remarks: "提现通知总开关",
+    __v: NumberInt("0")
+} ]);
+db.getCollection("systemconfigs").insert([ {
+    _id: ObjectId("dc0015dc00150000000000b2"),
+    addUser: "",
+    addDate: ISODate("2026-06-14T00:00:00.000Z"),
+    updateUser: "",
+    updateDate: ISODate("2026-06-14T00:00:00.000Z"),
+    fileIds: [ ],
+    confSelect: "DC00150002",
+    isSet: false,
+    allowFetch: true,
+    remarks: "财务接收人unionid，逗号分隔",
+    __v: NumberInt("0")
+} ]);
+db.getCollection("systemconfigs").insert([ {
+    _id: ObjectId("dc0015dc00150000000000b3"),
+    addUser: "",
+    addDate: ISODate("2026-06-14T00:00:00.000Z"),
+    updateUser: "",
+    updateDate: ISODate("2026-06-14T00:00:00.000Z"),
+    fileIds: [ ],
+    confSelect: "DC00150003",
+    isSet: false,
+    allowFetch: true,
+    remarks: "申请创建模板ID",
+    __v: NumberInt("0")
+} ]);
+db.getCollection("systemconfigs").insert([ {
+    _id: ObjectId("dc0015dc00150000000000b4"),
+    addUser: "",
+    addDate: ISODate("2026-06-14T00:00:00.000Z"),
+    updateUser: "",
+    updateDate: ISODate("2026-06-14T00:00:00.000Z"),
+    fileIds: [ ],
+    confSelect: "DC00150004",
+    isSet: false,
+    allowFetch: true,
+    remarks: "审核通过模板ID",
+    __v: NumberInt("0")
+} ]);
+db.getCollection("systemconfigs").insert([ {
+    _id: ObjectId("dc0015dc00150000000000b5"),
+    addUser: "",
+    addDate: ISODate("2026-06-14T00:00:00.000Z"),
+    updateUser: "",
+    updateDate: ISODate("2026-06-14T00:00:00.000Z"),
+    fileIds: [ ],
+    confSelect: "DC00150005",
+    isSet: false,
+    allowFetch: true,
+    remarks: "拒绝模板ID",
+    __v: NumberInt("0")
+} ]);
+db.getCollection("systemconfigs").insert([ {
+    _id: ObjectId("dc0015dc00150000000000b6"),
+    addUser: "",
+    addDate: ISODate("2026-06-14T00:00:00.000Z"),
+    updateUser: "",
+    updateDate: ISODate("2026-06-14T00:00:00.000Z"),
+    fileIds: [ ],
+    confSelect: "DC00150006",
+    isSet: false,
+    allowFetch: true,
+    remarks: "审核列表跳转地址(https)",
+    __v: NumberInt("0")
 } ]);
 db.getCollection("systemconfigs").insert([ {
     _id: ObjectId("66220620c070d9ac0942c618"),
