@@ -10,6 +10,7 @@ import { WalletManagementModule } from 'src/wallet-management/wallet-management.
 import { SystemConfigModule } from 'src/system-config/system-config.module';
 import { WeChatApiModule } from 'src/wechat-api/wechat-api.module';
 import { MemberManagementModule } from 'src/member-management/member-management.module';
+import { WithdrawalNotificationService } from './withdrawal-notification.service';
 
 @Module({
     imports: [
@@ -22,7 +23,7 @@ import { MemberManagementModule } from 'src/member-management/member-management.
         WeChatApiModule,
         MemberManagementModule
     ],
-    providers: [WithdrawalManagementService],
+    providers: [WithdrawalManagementService, WithdrawalNotificationService],
     exports: [WithdrawalManagementService],
     controllers: [WithdrawalManagementController]
 })
