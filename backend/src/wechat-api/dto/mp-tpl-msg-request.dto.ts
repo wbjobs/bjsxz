@@ -1,8 +1,6 @@
-import { DC0012, DC0014 } from "src/data-dictionary/dic-enum";
 import { MemberManagement } from "src/member-management/dto/member-management.schema";
 import { formatDate } from "src/utils/date-tools";
 import { WalletManagement } from "src/wallet-management/dto/wallet-management.schema";
-import { WithdrawalManagement } from "src/withdrawal-management/dto/withdrawal-management.schema";
 
 /**
  * 公众号模板消息发送请求
@@ -86,31 +84,6 @@ export class MpTplMsgRequestDto {
         return this;
     }
 
-    /**
-     * 通知财务有提现
-     */
-    notifyTheFinanceDepartmentToWithdrawFunds(withdrawal: WithdrawalManagement) {
-        /**
-         * 用户提现后，通知财务有人提现
-         * 内容：
-         *  您好，您有新的提现请求
-         *  提现人：全力以赴
-         *  提现金额：100元
-         *  请及时处理
-         * 地址：
-         * 
-         */
-        this.template_id = 'Il1L3c200BPNQaJmFaQyC485UvUQFA2Jh3Ov3ozkP8o';
-        const withdrawalPersonName = withdrawal.withdrawal == DC0012.会员提现
-            ? `会员-${JSON.parse(withdrawal.userSnapshot).name}`
-            : `服务人员-${JSON.parse(withdrawal.userSnapshot).name}`;
-        this.data = {
-            "keyword1": dataItem(withdrawalPersonName),
-            "keyword2": dataItem(`${(withdrawal.amount / 100).toFixed(2)}元`),
-        };
-        // TODO:点击后进入提现申请审核页面
-        return this;
-    }
     /**
      * 发送给指定用户
      * @param openid 
