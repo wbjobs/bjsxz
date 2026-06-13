@@ -1,3 +1,29 @@
+// 自动接入配置
+export class AutoRegisterConf {
+    constructor() {
+        this.module = true;
+        this.route = true;
+        this.menu = true;
+    }
+    /** 是否自动注册后端模块到 app.module.ts */
+    module?: boolean;
+    /** 是否自动注册前端路由到 extend/business.ts */
+    route?: boolean;
+    /** 是否自动创建菜单+权限 */
+    menu?: boolean;
+}
+// 自动接入单项结果
+export interface RegisterItemResult {
+    status: 'added' | 'skipped' | 'error';
+    detail?: string;
+    reason?: string;
+}
+// 自动接入总结果
+export interface RegisterResult {
+    module: RegisterItemResult | null;
+    route: RegisterItemResult | null;
+    menu: RegisterItemResult | null;
+}
 // 生成代码配置
 export class CreateCodeConfDto {
     constructor() {
@@ -7,6 +33,7 @@ export class CreateCodeConfDto {
         this.config = new CreateConf();
         this.backendFile = new BackendFile();
         this.frontendFile = new FrontEndFile();
+        this.autoRegister = new AutoRegisterConf();
     }
     /**
      * 是否生成前端
@@ -36,6 +63,7 @@ export class CreateCodeConfDto {
     config!: CreateConf;
     backendFile!: BackendFile;
     frontendFile!: FrontEndFile;
+    autoRegister!: AutoRegisterConf;
 }
 export class BackendFile {
     constructor() {

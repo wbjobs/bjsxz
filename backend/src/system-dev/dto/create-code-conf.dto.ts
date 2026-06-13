@@ -81,6 +81,24 @@ export class CreateConf {
     })
     UUID: boolean;
 }
+// 自动接入配置
+export class AutoRegisterConf {
+    @ApiProperty({
+        description: '是否自动注册后端模块到 app.module.ts',
+        required: false
+    })
+    module: boolean;
+    @ApiProperty({
+        description: '是否自动注册前端路由到 extend/business.ts',
+        required: false
+    })
+    route: boolean;
+    @ApiProperty({
+        description: '是否自动创建菜单+权限',
+        required: false
+    })
+    menu: boolean;
+}
 // 生成代码配置
 export class CreateCodeConfDto {
     @ApiProperty({
@@ -125,8 +143,25 @@ export class CreateCodeConfDto {
         required: false
     })
     frontendFile: FrontEndFile;
+    @ApiProperty({
+        description: '自动接入配置',
+        required: false
+    })
+    autoRegister: AutoRegisterConf;
 }
 export enum UNI_LIST_TYPE {
     "正常" = 1,
     "tab切换" = 2,
+}
+// 自动接入单项结果
+export interface RegisterItemResult {
+    status: 'added' | 'skipped' | 'error';
+    detail?: string;
+    reason?: string;
+}
+// 自动接入总结果
+export interface RegisterResult {
+    module: RegisterItemResult | null;
+    route: RegisterItemResult | null;
+    menu: RegisterItemResult | null;
 }

@@ -7,7 +7,7 @@ import { ModuleField } from './dto/module-field.schema';
 import { ModuleSearch } from './dto/module-search.schema';
 import { TransactionHelper } from 'src/transaction/transaction.helper';
 import { UUID } from 'src/utils/random-tools';
-import { BackendFile, CreateCodeConfDto, CreateConf, FrontEndFile } from './dto/create-code-conf.dto';
+import { BackendFile, CreateCodeConfDto, CreateConf, FrontEndFile, RegisterResult } from './dto/create-code-conf.dto';
 import { DevTools } from './dev-tools';
 import { AdminMenuService } from 'src/admin-menu/admin-menu.service';
 import { AdminMenuDto } from 'src/admin-menu/dto/admin-menu.dto';
@@ -264,7 +264,7 @@ export class SystemDevService {
             throw new Error("无需重复挂载");
         }
     }
-    async createCode(UUID: String, createCodeConfDto: CreateCodeConfDto) {
+    async createCode(UUID: String, createCodeConfDto: CreateCodeConfDto): Promise<RegisterResult> {
         const devTools = new DevTools(createCodeConfDto);
         const moduleConf = await this.moduleConf.findOne({ UUID });
         const fieldList = await this.getModuleFieldList(UUID, "");
@@ -293,5 +293,31 @@ export class SystemDevService {
         }
         const createCount = moduleConf.createCount + 1;
         await this.moduleConf.findByIdAndUpdate(moduleConf._id, { $set: { createCount } });
+
+        // 自动接入
+        const result: RegisterResult = { module: null, route: null, menu: null };
+        if (createCodeConfDto.autoRegister && !createCodeConfDto.isTemp) {
+            const autoReg = createCodeConfDto.autoRegister;
+            if (autoReg.module && createCodeConfDto.backend) {
+                result.module = devTools.registerModule(moduleConf);
+            }
+            if (autoReg.route && createCodeConfDto.frontend) {
+                result.route = devTools.registerRoute(moduleConf);
+            }
+            if (autoReg.menu) {
+                try {
+                    await this.createMenu(UUID);
+                    result.menu = { status: 'added', detail: '菜单+权限已创建' };
+                } catch (e) {
+                    const msg = e.toString().replace('Error: ', '');
+                    if (msg.includes('无需重复挂载')) {
+                        result.menu = { status: 'skipped', reason: '菜单+权限已存在' };
+                    } else {
+                        result.menu = { status: 'error', reason: msg };
+                    }
+                }
+            }
+        }
+        return result;
     }
 }

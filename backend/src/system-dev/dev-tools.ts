@@ -1,11 +1,12 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
-import { CreateCodeConfDto } from "./dto/create-code-conf.dto";
+import { CreateCodeConfDto, RegisterItemResult } from "./dto/create-code-conf.dto";
 import { deleteFolderRecursive } from "src/file-upload/utils/file-tools";
 import * as ejs from 'ejs';
 import { ModuleConf } from "./dto/module-conf.schema";
 import { ModuleField } from "./dto/module-field.schema";
 import { ModuleSearch } from "./dto/module-search.schema";
 import { DicTree } from "src/data-dictionary/dto/dic-tree.dto";
+import { Project, SyntaxKind } from 'ts-morph';
 
 const PATH_CONF = {
     backend: __dirname.replace('dist\\system-dev', 'src'),
@@ -381,6 +382,97 @@ export class DevTools {
             this.big[`${moduleName}`] = arr.map(word => `${word.slice(0, 1).toUpperCase()}${word.slice(1)}`).join("");
         }
         return this.big[`${moduleName}`]
+    }
+    /**
+     * 自动注册后端模块到 app.module.ts
+     */
+    registerModule(moduleConf: ModuleConf): RegisterItemResult {
+        try {
+            const bigName = this.getBigModuleTitle(moduleConf.nameEn);
+            const moduleName = `${bigName}Module`;
+            const importPath = `./${moduleConf.nameEn}/${moduleConf.nameEn}.module`;
+
+            const project = new Project();
+            const appModulePath = `${PATH_CONF.backend}/app.module.ts`;
+            const sourceFile = project.addSourceFileAtPath(appModulePath);
+
+            // 幂等检查：是否已存在同名 import
+            const existingImport = sourceFile.getImportDeclarations()
+                .find(d => d.getModuleSpecifierValue() === importPath);
+            if (existingImport) {
+                return { status: 'skipped', reason: `${moduleName} 已在 app.module.ts 中注册` };
+            }
+
+            // 添加 import 声明
+            sourceFile.addImportDeclaration({
+                namedImports: [moduleName],
+                moduleSpecifier: importPath,
+            });
+
+            // 找到 @Module 装饰器 → imports 数组 → 追加模块引用
+            const appClass = sourceFile.getClass('AppModule');
+            const decorator = appClass.getDecorator('Module');
+            const arg = decorator.getArguments()[0];
+            const importsProp = arg.asKindOrThrow(SyntaxKind.PropertyAssignment);
+            const arrayLiteral = importsProp.getInitializerIfKindOrThrow(SyntaxKind.ArrayLiteralExpression);
+            arrayLiteral.addElement(moduleName);
+
+            sourceFile.saveSync();
+            return { status: 'added', detail: `${moduleName} 已注册到 app.module.ts` };
+        } catch (e) {
+            return { status: 'error', reason: `注册模块失败: ${e.toString()}` };
+        }
+    }
+    /**
+     * 自动注册前端路由到 extend/business.ts
+     */
+    registerRoute(moduleConf: ModuleConf): RegisterItemResult {
+        try {
+            const smallName = this.getSmallModuleTitle(moduleConf.nameEn);
+            const routePath = smallName;
+            const viewPath = `@/views/${smallName}/Index.vue`;
+
+            const project = new Project();
+            const businessRoutePath = `${PATH_CONF.frontend.replace('src\\views', '')}router\\extend\\business.ts`;
+            const sourceFile = project.addSourceFileAtPath(businessRoutePath);
+
+            // 找到 rotes 变量（保持现有拼写）
+            const rotesVar = sourceFile.getVariableDeclaration('rotes');
+            if (!rotesVar) {
+                return { status: 'error', reason: 'business.ts 中未找到 rotes 变量' };
+            }
+            const arrayExpr = rotesVar.getInitializerIfKindOrThrow(SyntaxKind.ArrayLiteralExpression);
+
+            // 找到 /business 父路由的 children
+            const businessRoute = arrayExpr.getElements()[0];
+            const objectExpr = businessRoute.asKindOrThrow(SyntaxKind.ObjectLiteralExpression);
+            const childrenProp = objectExpr.getProperty('children')?.asKindOrThrow(SyntaxKind.PropertyAssignment);
+            const childrenArray = childrenProp.getInitializerIfKindOrThrow(SyntaxKind.ArrayLiteralExpression);
+
+            // 幂等检查：是否已存在相同 path 的路由
+            const exists = childrenArray.getElements().some(el => {
+                const obj = el.asKind(SyntaxKind.ObjectLiteralExpression);
+                if (!obj) return false;
+                const pathProp = obj.getProperty('path')?.asKind(SyntaxKind.PropertyAssignment);
+                if (!pathProp) return false;
+                const pathStr = pathProp.getInitializer()?.asKind(SyntaxKind.StringLiteral);
+                return pathStr?.getLiteralValue() === routePath;
+            });
+
+            if (exists) {
+                return { status: 'skipped', reason: `路由 /business/${routePath} 已在 business.ts 中` };
+            }
+
+            // 追加路由条目
+            childrenArray.addElement(
+                `{ path: '${routePath}', component: () => import('${viewPath}'), name: '${routePath}', meta: { title: '${moduleConf.name}' } }`
+            );
+
+            sourceFile.saveSync();
+            return { status: 'added', detail: `路由 /business/${routePath} 已注册到 business.ts` };
+        } catch (e) {
+            return { status: 'error', reason: `注册路由失败: ${e.toString()}` };
+        }
     }
 }
 

@@ -30,5 +30,10 @@ export class CreateCodeConfDto {
      * 前端文件配置
      */
     frontendFile?: any;
-    
+
+    /**
+     * 自动接入配置
+     */
+    autoRegister?: any;
+
 }
