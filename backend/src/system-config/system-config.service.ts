@@ -3,13 +3,17 @@ import { InjectModel } from '@nestjs/mongoose';
 import { ObjectId } from "mongodb";
 import { Model } from 'mongoose';
 import { SystemConfig, SystemConfigDocument } from './dto/system-config.schema';
-import { SYSTEM_PAGE_CONFIG, SystemConfigPage } from './dto/system-config-page.dto';
+import { ConfigGroup, ConfigGroupDocument } from './dto/config-group.schema';
+import { ConfigGroupItem, ConfigGroupItemDocument } from './dto/config-group-item.schema';
+import { assembleConfigPageString } from './dto/config-page.util';
 
 @Injectable()
 export class SystemConfigService {
 
     constructor(
-        @InjectModel(SystemConfig.name) private SystemConfigModel: Model<SystemConfigDocument>
+        @InjectModel(SystemConfig.name) private SystemConfigModel: Model<SystemConfigDocument>,
+        @InjectModel(ConfigGroup.name) private ConfigGroupModel: Model<ConfigGroupDocument>,
+        @InjectModel(ConfigGroupItem.name) private ConfigGroupItemModel: Model<ConfigGroupItemDocument>
     ) { };
 
 
@@ -107,18 +111,64 @@ export class SystemConfigService {
         return await this.SystemConfigModel.find(map);
     }
     /**
-     * 获取参数配置页面配置信息
-     * @returns 页面json配置信息
+     * 获取参数配置页面配置信息。
+     * 由分组(ConfigGroup)与分组项(ConfigGroupItem)在服务端组装为与历史一致的页面 JSON 字符串返回，
+     * 前端继续 JSON.parse 使用。allowFetch/isOpen 由值文档(getAll)提供，此处不输出。
+     * @returns 页面 json 配置信息字符串
      */
     async getSystemPageConfig(): Promise<String> {
-        return await this.getValueByConfSelect(SYSTEM_PAGE_CONFIG);
+        const [groups, items] = await Promise.all([
+            this.ConfigGroupModel.find().lean(),
+            this.ConfigGroupItemModel.find().lean(),
+        ]);
+        return assembleConfigPageString(groups as any, items as any);
     }
-    /**
-     * 更新页面配置信息
-     * @param value 新配置
-     * @returns 
-     */
-    async updateSystemPageConfig(confValue: string): Promise<any> {
-        return await this.SystemConfigModel.updateOne({ confSelect: SYSTEM_PAGE_CONFIG }, { confValue })
+
+    // ===== 分组(ConfigGroup)：仅布局信息，配置值仍在 SystemConfig =====
+    async createGroup(group: ConfigGroup, req: any): Promise<ConfigGroup> {
+        group.addUser = req?.user?.userName;
+        group.addDate = new Date();
+        group.updateUser = req?.user?.userName;
+        group.updateDate = new Date();
+        return new this.ConfigGroupModel(group).save();
+    }
+    async updateGroup(group: ConfigGroup, id: string, req: any): Promise<any> {
+        group.updateUser = req?.user?.userName;
+        group.updateDate = new Date();
+        delete group.addUser;
+        delete group.addDate;
+        return this.ConfigGroupModel.updateOne({ _id: new ObjectId(id) }, { $set: { ...group } });
+    }
+    async deleteGroup(id: string): Promise<any> {
+        const childCount = await this.ConfigGroupItemModel.countDocuments({ groupId: id });
+        if (childCount > 0) {
+            throw Error("请先删除分组下的配置项");
+        }
+        return this.ConfigGroupModel.deleteOne({ _id: new ObjectId(id) });
+    }
+
+    // ===== 分组项(ConfigGroupItem)：confSelect(dicCode) 全局唯一，关联值文档 =====
+    async createGroupItem(item: ConfigGroupItem, req: any): Promise<ConfigGroupItem> {
+        item.addUser = req?.user?.userName;
+        item.addDate = new Date();
+        item.updateUser = req?.user?.userName;
+        item.updateDate = new Date();
+        const old = await this.ConfigGroupItemModel.findOne({ confSelect: item.confSelect });
+        if (old) {
+            throw Error("配置项已存在");
+        }
+        return new this.ConfigGroupItemModel(item).save();
+    }
+    async updateGroupItem(item: ConfigGroupItem, id: string, req: any): Promise<any> {
+        item.updateUser = req?.user?.userName;
+        item.updateDate = new Date();
+        delete item.addUser;
+        delete item.addDate;
+        delete item.confSelect;
+        delete item.groupId;
+        return this.ConfigGroupItemModel.updateOne({ _id: new ObjectId(id) }, { $set: { ...item } });
+    }
+    async deleteGroupItem(confSelect: string): Promise<any> {
+        return this.ConfigGroupItemModel.deleteOne({ confSelect });
     }
 }

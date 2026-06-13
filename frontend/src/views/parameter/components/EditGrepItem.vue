@@ -74,12 +74,14 @@
 </template>
 <script lang="ts" setup>
 import { ref } from "vue";
-import { ConfigGroup, ConfigGroupItem } from "../SystemConfigPage";
+import { ConfigGroupItem } from "../SystemConfigPage";
 import { DataDictionaryControllerGetTree } from "@/api/DataDictionaryControllerApi";
 import { SystemConfigDto } from "@/api/dto/SystemConfigDto";
 import {
   SystemConfigControllerCreate,
   SystemConfigControllerUpdate,
+  SystemConfigControllerCreateGroupItem,
+  SystemConfigControllerUpdateGroupItem,
 } from "@/api/SystemConfigControllerApi";
 import { alertSuccess, alertWarning } from "@/utils/message";
 
@@ -87,6 +89,8 @@ import { alertSuccess, alertWarning } from "@/utils/message";
  * 保存编辑页面配置
  */
 const form = ref(new ConfigGroupItem());
+const emits = defineEmits(["saved"]);
+let parentGroup: any = null;
 const visible = ref(false);
 const title = ref("新增配置项");
 const isEdit = ref(true);
@@ -96,7 +100,6 @@ const dicTreeProps = {
   value: "dicCode",
   label: "dicName",
 };
-let ConfigGroupItemList: ConfigGroupItem[] = [];
 const domSelect = ref([
   { value: "Input", label: "单行文本", developing: false, needUrl: false },
   { value: "Password", label: "密码", developing: false, needUrl: false },
@@ -129,15 +132,18 @@ const dicTreeChange = () => {
     form.value.labelName = dic.dicName;
   }
 };
-const open = async (
-  configGroupItemList: ConfigGroupItem[],
-  configItem: ConfigGroupItem
-) => {
+const open = async (group: any, configItem: ConfigGroupItem, resData?: any) => {
   await getDicTree();
   visible.value = true;
-  ConfigGroupItemList = configGroupItemList;
+  parentGroup = group;
   if (configItem) {
     form.value = configItem;
+    // allowFetch/isOpen 存于值文档，编辑时从值文档回填
+    form.value.allowFetch = resData?.allowFetch;
+    form.value.isOpen = resData?.isOpen;
+    needUrl.value = domSelect.value.some(
+      (item) => item.value == configItem.dom && item.needUrl
+    );
     title.value = "编辑配置项";
     isEdit.value = true;
   } else {
@@ -146,47 +152,95 @@ const open = async (
     isEdit.value = false;
     form.value.allowFetch = true;
     form.value.dom = "Input";
+    needUrl.value = false;
   }
 };
 const close = () => {
   form.value = new ConfigGroupItem();
-  ConfigGroupItemList = [];
+  parentGroup = null;
 };
 const save = async () => {
+  // 值文档（allowFetch/isOpen/remarks/confValue）
   const body = new SystemConfigDto();
   body.allowFetch = form.value.allowFetch;
   body.confSelect = form.value.confSelect;
   body.isOpen = form.value.isOpen;
   body.remarks = form.value.description;
+  // 布局分组项（渲染/绑定元数据）
+  const itemPayload: any = {
+    confType: form.value.confType,
+    labelName: form.value.labelName,
+    description: form.value.description,
+    dom: form.value.dom,
+    dataUrl: form.value.dataUrl,
+    dataLabel: form.value.dataLabel,
+    dataValue: form.value.dataValue,
+    sortAsc: form.value.sortAsc,
+    defaultValue: form.value.defaultValue,
+  };
   if (!isEdit.value) {
-    body.isSet = false;
-    body.confValue = form.value.defaultValue;
-    const {
-      data: { status, message },
-    } = await SystemConfigControllerCreate(body);
-    if (status == 1) {
-      alertSuccess("保存成功");
-      ConfigGroupItemList.push({ ...form.value });
-    } else {
-      alertWarning(message);
+    if (!form.value.confSelect) {
+      alertWarning("请选择绑定字典");
       return;
     }
-  } else {
-    if (body.confSelect) {
+    if (!parentGroup?._id) {
+      alertWarning("分组ID缺失");
+      return;
+    }
+    // 1) 创建值文档
+    body.isSet = false;
+    body.confValue = form.value.defaultValue;
+    {
       const {
         data: { status, message },
-      } = await SystemConfigControllerUpdate(body.confSelect, body);
-      if (status == 1) {
-        alertSuccess("更新成功");
-      } else {
+      } = await SystemConfigControllerCreate(body);
+      if (status != 1) {
         alertWarning(message);
         return;
       }
-    } else {
+    }
+    // 2) 创建布局分组项
+    {
+      const {
+        data: { status, message },
+      } = await SystemConfigControllerCreateGroupItem({
+        ...itemPayload,
+        groupId: parentGroup._id,
+        confSelect: form.value.confSelect,
+      });
+      if (status != 1) {
+        alertWarning(message);
+        return;
+      }
+    }
+  } else {
+    if (!form.value.confSelect || !form.value._id) {
+      alertWarning("配置项ID缺失");
       return;
     }
+    // 1) 更新值文档（allowFetch/isOpen/remarks，不改 confValue）
+    {
+      const {
+        data: { status, message },
+      } = await SystemConfigControllerUpdate(form.value.confSelect, body);
+      if (status != 1) {
+        alertWarning(message);
+        return;
+      }
+    }
+    // 2) 更新布局分组项
+    {
+      const {
+        data: { status, message },
+      } = await SystemConfigControllerUpdateGroupItem(form.value._id, itemPayload);
+      if (status != 1) {
+        alertWarning(message);
+        return;
+      }
+    }
   }
-  ConfigGroupItemList.sort((a, b) => a.sortAsc - b.sortAsc);
+  alertSuccess(isEdit.value ? "更新成功" : "保存成功");
+  emits("saved");
   visible.value = false;
 };
 defineExpose({ open });

@@ -53,12 +53,17 @@
 </template>
 <script lang="ts" setup>
 import { ref } from "vue";
-import { ConfigGroup, GroupLink, SystemConfigPage } from "../SystemConfigPage";
-import { alertWarning } from "@/utils/message";
+import { ConfigGroup, GroupLink } from "../SystemConfigPage";
+import {
+  SystemConfigControllerCreateGroup,
+  SystemConfigControllerUpdateGroup,
+} from "@/api/SystemConfigControllerApi";
+import { alertSuccess, alertWarning } from "@/utils/message";
 /**
  * 保存编辑页面配置
  */
 const form = ref(new ConfigGroup());
+const emits = defineEmits(["saved"]);
 const visible = ref(false);
 const title = ref("新增配置组");
 const isEdit = ref(true);
@@ -80,18 +85,40 @@ const close = () => {
   form.value = new ConfigGroup();
   GroupList = [];
 };
-const save = () => {
+const save = async () => {
+  const payload = {
+    name: form.value.name,
+    description: form.value.description,
+    sortAsc: form.value.sortAsc,
+    linkArr: form.value.linkArr,
+  };
   if (!isEdit.value) {
-    if (!form.value.configItem) {
-      form.value.configItem = [];
-    }
     if (GroupList.filter((item) => item.name == form.value.name).length) {
       alertWarning("名称重复，请重新输入");
       return;
     }
-    GroupList.push({ ...form.value });
+    const {
+      data: { status, message },
+    } = await SystemConfigControllerCreateGroup(payload);
+    if (status != 1) {
+      alertWarning(message);
+      return;
+    }
+  } else {
+    if (!form.value._id) {
+      alertWarning("分组ID缺失");
+      return;
+    }
+    const {
+      data: { status, message },
+    } = await SystemConfigControllerUpdateGroup(form.value._id, payload);
+    if (status != 1) {
+      alertWarning(message);
+      return;
+    }
   }
-  GroupList.sort((a, b) => a.sortAsc - b.sortAsc);
+  alertSuccess(isEdit.value ? "更新成功" : "保存成功");
+  emits("saved");
   visible.value = false;
 };
 const addLink = () => {

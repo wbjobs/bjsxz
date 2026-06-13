@@ -64,10 +64,50 @@ export const SystemConfigControllerGetSystemPageConfig = ( config?: any) => {
    return axios.get(`/api/systemConfig/getSystemPageConfig`, { ...config });
 }
 /**
-* updateSystemPageConfig:更新【参数配置】页面配置信息
-* 
-* @returns 
+* updateSystemPageConfig:新增【参数配置】分组
+*
+* @returns
 */
-export const SystemConfigControllerUpdateSystemPageConfig = (data: SystemConfigDto, config?: any) => {
-   return axios.post(`/api/systemConfig/updateSystemPageConfig`, data, config);
+export const SystemConfigControllerCreateGroup = (data: any, config?: any) => {
+   return axios.post(`/api/systemConfig/createGroup`, data, config);
+}
+/**
+* updateSystemPageConfig:编辑【参数配置】分组
+* id：分组_id;
+* @returns
+*/
+export const SystemConfigControllerUpdateGroup = (id: string, data: any, config?: any) => {
+   return axios.post(`/api/systemConfig/updateGroup/${id}`, data, config);
+}
+/**
+* updateSystemPageConfig:删除【参数配置】分组(分组下存在配置项时拒绝)
+* id：分组_id;
+* @returns
+*/
+export const SystemConfigControllerDeleteGroup = (id: string, config?: any) => {
+   return axios.delete(`/api/systemConfig/deleteGroup/${id}`, config);
+}
+/**
+* updateSystemPageConfig:新增【参数配置】分组项
+*
+* @returns
+*/
+export const SystemConfigControllerCreateGroupItem = (data: any, config?: any) => {
+   return axios.post(`/api/systemConfig/createGroupItem`, data, config);
+}
+/**
+* updateSystemPageConfig:编辑【参数配置】分组项
+* id：分组项_id;
+* @returns
+*/
+export const SystemConfigControllerUpdateGroupItem = (id: string, data: any, config?: any) => {
+   return axios.post(`/api/systemConfig/updateGroupItem/${id}`, data, config);
+}
+/**
+* updateSystemPageConfig:删除【参数配置】分组项(同时删除其配置值)
+* confSelect：confSelect;
+* @returns
+*/
+export const SystemConfigControllerDeleteGroupItem = (confSelect: string, config?: any) => {
+   return axios.delete(`/api/systemConfig/deleteGroupItem/${confSelect}`, config);
 }

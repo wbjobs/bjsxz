@@ -81,7 +81,7 @@
         </div>
       </template>
     </el-upload>
-    <h5 v-if="!props.configGroupItem?.allowFetch">
+    <h5 v-if="!props.resData?.allowFetch">
       {{ props.resData?.isSet ? "已设置" : "未设置" }}
     </h5>
   </el-form-item>

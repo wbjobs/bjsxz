@@ -26162,6 +26162,57 @@ db.getCollection("rolepermissions").insert([ {
 } ]);
 
 // ----------------------------
+// Collection structure for configgroups
+// (自定义配置重构：参数配置页面分组，由原 systemconfigs.DC00000001 拆分而来)
+// ----------------------------
+db.getCollection("configgroups").drop();
+db.createCollection("configgroups");
+
+// ----------------------------
+// Documents of configgroups
+// ----------------------------
+db.getCollection("configgroups").insert([
+    { _id: ObjectId("660000000000000000000001"), name: "小程序用户角色绑定", sortAsc: NumberInt("0"), fileIds: [ ], __v: NumberInt("0") },
+    { _id: ObjectId("660000000000000000000002"), name: "小程序相关配置", sortAsc: NumberInt("2"), fileIds: [ ], __v: NumberInt("0") },
+    { _id: ObjectId("660000000000000000000003"), name: "微信公众号配置", sortAsc: NumberInt("3"), fileIds: [ ], __v: NumberInt("0") },
+    { _id: ObjectId("660000000000000000000004"), name: "微信支付配置", sortAsc: NumberInt("3"), fileIds: [ ], __v: NumberInt("0") },
+    { _id: ObjectId("660000000000000000000005"), name: "短信参数配置", sortAsc: NumberInt("9"), linkArr: [ { linkName: "云片网", linkUrl: "https://www.yunpian.com/console/#/iframe?path=admin" } ], fileIds: [ ], __v: NumberInt("0") },
+    { _id: ObjectId("660000000000000000000006"), name: "七牛云设置", sortAsc: NumberInt("10"), linkArr: [ { linkName: "开发指南", linkUrl: "https://developer.qiniu.com/kodo/8596/development-guidelines" } ], fileIds: [ ], __v: NumberInt("0") }
+]);
+
+// ----------------------------
+// Collection structure for configgroupitems
+// (自定义配置重构：参数配置页面分组项；allowFetch/isOpen 不在此存储，由值文档单一来源)
+// ----------------------------
+db.getCollection("configgroupitems").drop();
+db.createCollection("configgroupitems");
+
+// ----------------------------
+// Documents of configgroupitems
+// ----------------------------
+db.getCollection("configgroupitems").insert([
+    { _id: ObjectId("660100000000000000000001"), groupId: "660000000000000000000001", confSelect: "DC00080001", confType: "DC0008", labelName: "游客", description: "", dom: "MoreSelect", dataUrl: "/api/rolePermissions/getList", dataLabel: "roleName", dataValue: "_id", sortAsc: NumberInt("0"), fileIds: [ ], __v: NumberInt("0") },
+    { _id: ObjectId("660100000000000000000002"), groupId: "660000000000000000000002", confSelect: "DC00040001", confType: "DC0004", labelName: "appID", description: "appID", dom: "Input", sortAsc: NumberInt("1"), fileIds: [ ], __v: NumberInt("0") },
+    { _id: ObjectId("660100000000000000000003"), groupId: "660000000000000000000002", confSelect: "DC00040002", confType: "DC0004", labelName: "appSecrt", description: "appSecrt，可设置不能查看", dom: "Password", sortAsc: NumberInt("1"), fileIds: [ ], __v: NumberInt("0") },
+    { _id: ObjectId("660100000000000000000004"), groupId: "660000000000000000000003", confSelect: "DC00140001", confType: "DC0014", labelName: "appid", description: "", dom: "Input", sortAsc: NumberInt("0"), fileIds: [ ], __v: NumberInt("0") },
+    { _id: ObjectId("660100000000000000000005"), groupId: "660000000000000000000003", confSelect: "DC00140002", confType: "DC0014", labelName: "secret", description: "", dom: "Password", sortAsc: NumberInt("0"), fileIds: [ ], __v: NumberInt("0") },
+    { _id: ObjectId("660100000000000000000006"), groupId: "660000000000000000000004", confSelect: "DC00050002", confType: "DC0005", labelName: "商户号mchid", description: "商户号mchid", dom: "Input", sortAsc: NumberInt("0"), fileIds: [ ], __v: NumberInt("0") },
+    { _id: ObjectId("660100000000000000000007"), groupId: "660000000000000000000004", confSelect: "DC00050001", confType: "DC0005", labelName: "应用appid", description: "应用appid", dom: "Input", sortAsc: NumberInt("1"), fileIds: [ ], __v: NumberInt("0") },
+    { _id: ObjectId("660100000000000000000008"), groupId: "660000000000000000000004", confSelect: "DC00050007", confType: "DC0005", labelName: "APIv3密钥", description: "APIv3密钥，可设置不能查看", dom: "Input", sortAsc: NumberInt("2"), fileIds: [ ], __v: NumberInt("0") },
+    { _id: ObjectId("660100000000000000000009"), groupId: "660000000000000000000004", confSelect: "DC00050003", confType: "DC0005", labelName: "api证书", description: "apiclient_cert.pem，可设置不能查看", dom: "File", sortAsc: NumberInt("5"), fileIds: [ ], __v: NumberInt("0") },
+    { _id: ObjectId("66010000000000000000000a"), groupId: "660000000000000000000004", confSelect: "DC00050004", confType: "DC0005", labelName: "api密钥", description: "apiclient_key.pem，可设置不能查看", dom: "File", sortAsc: NumberInt("5"), fileIds: [ ], __v: NumberInt("0") },
+    { _id: ObjectId("66010000000000000000000b"), groupId: "660000000000000000000005", confSelect: "DC00030003", confType: "DC0003", labelName: "是否启用", description: "", dom: "Swatch", sortAsc: NumberInt("1"), defaultValue: "false", fileIds: [ ], __v: NumberInt("0") },
+    { _id: ObjectId("66010000000000000000000c"), groupId: "660000000000000000000005", confSelect: "DC00030001", confType: "DC0003", labelName: "accessKeyId", description: "云片网accessKeyId，可设置不能查看", dom: "Password", sortAsc: NumberInt("2"), fileIds: [ ], __v: NumberInt("0") },
+    { _id: ObjectId("66010000000000000000000d"), groupId: "660000000000000000000006", confSelect: "DC00090001", confType: "DC0009", labelName: "启用", description: "", dom: "Swatch", sortAsc: NumberInt("0"), defaultValue: "false", fileIds: [ ], __v: NumberInt("0") },
+    { _id: ObjectId("66010000000000000000000e"), groupId: "660000000000000000000006", confSelect: "DC00090002", confType: "DC0009", labelName: "AccessKey", description: "用户密钥", dom: "Password", sortAsc: NumberInt("0"), fileIds: [ ], __v: NumberInt("0") },
+    { _id: ObjectId("66010000000000000000000f"), groupId: "660000000000000000000006", confSelect: "DC00090003", confType: "DC0009", labelName: "SecretKey", description: "加密密钥", dom: "Password", sortAsc: NumberInt("0"), fileIds: [ ], __v: NumberInt("0") },
+    { _id: ObjectId("660100000000000000000010"), groupId: "660000000000000000000006", confSelect: "DC00090004", confType: "DC0009", labelName: "公开空间", description: "公开空间名称", dom: "Input", sortAsc: NumberInt("0"), fileIds: [ ], __v: NumberInt("0") },
+    { _id: ObjectId("660100000000000000000011"), groupId: "660000000000000000000006", confSelect: "DC00090007", confType: "DC0009", labelName: "公开空间域名", description: "公开空间域名", dom: "Input", sortAsc: NumberInt("0"), fileIds: [ ], __v: NumberInt("0") },
+    { _id: ObjectId("660100000000000000000012"), groupId: "660000000000000000000006", confSelect: "DC00090005", confType: "DC0009", labelName: "私有空间", description: "私有空间", dom: "Input", sortAsc: NumberInt("0"), fileIds: [ ], __v: NumberInt("0") },
+    { _id: ObjectId("660100000000000000000013"), groupId: "660000000000000000000006", confSelect: "DC00090006", confType: "DC0009", labelName: "私有空间域名", description: "私有空间域名", dom: "Input", sortAsc: NumberInt("0"), fileIds: [ ], __v: NumberInt("0") }
+]);
+
+// ----------------------------
 // Collection structure for systemconfigs
 // ----------------------------
 db.getCollection("systemconfigs").drop();
@@ -26170,6 +26221,7 @@ db.createCollection("systemconfigs");
 // ----------------------------
 // Documents of systemconfigs
 // ----------------------------
+/* 自定义配置重构：旧整页布局值文档 DC00000001 已拆分为 configgroups / configgroupitems（见上方），不再写入。
 db.getCollection("systemconfigs").insert([ {
     _id: ObjectId("64fee7b0d12e59ce60069fc1"),
     confType: "DC0000",
@@ -26182,6 +26234,7 @@ db.getCollection("systemconfigs").insert([ {
     __v: NumberInt("0"),
     updateUser: "baigao"
 } ]);
+*/
 db.getCollection("systemconfigs").insert([ {
     _id: ObjectId("650179f075835df967e48b0d"),
     addDate: ISODate("2023-09-13T08:59:28.027Z"),

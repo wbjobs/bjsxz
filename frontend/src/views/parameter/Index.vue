@@ -34,7 +34,7 @@
           <span v-if="isDev">
             <el-button
               type="text"
-              @click="openEditGrepItem(groupItem.configItem, null)"
+              @click="openEditGrepItem(groupItem, null)"
               >新增配置项</el-button
             >
             <el-button type="text" @click="openEditGrep(groupItem)"
@@ -85,7 +85,7 @@
                   >
                   <el-button
                     type="text"
-                    @click="openEditGrepItem(groupItem.configItem, configItem)"
+                    @click="openEditGrepItem(groupItem, configItem)"
                     >编辑</el-button
                   >
                   <el-popconfirm
@@ -106,19 +106,19 @@
           <div v-else>
             <el-button
               type="text"
-              @click="openEditGrepItem(groupItem.configItem, null)"
+              @click="openEditGrepItem(groupItem, null)"
               >新增配置项</el-button
             >
           </div>
         </div>
       </div>
     </div>
-    <EditGrep ref="EditGrepRef"></EditGrep>
-    <EditGrepItem ref="EditGrepItemRef"></EditGrepItem>
+    <EditGrep ref="EditGrepRef" @saved="loadConfig"></EditGrep>
+    <EditGrepItem ref="EditGrepItemRef" @saved="loadConfig"></EditGrepItem>
   </div>
 </template>
 <script lang="ts" setup>
-import { onMounted, ref, watchEffect } from "vue";
+import { onMounted, ref } from "vue";
 import { ConfigGroupItem, SystemConfigPage } from "./SystemConfigPage";
 import EditGrep from "./components/EditGrep.vue";
 import EditGrepItem from "./components/EditGrepItem.vue";
@@ -126,11 +126,11 @@ import FormItem from "./components/FormItem.vue";
 import { alertSuccess, alertWarning } from "@/utils/message";
 import { copyString } from "@/utils/tools";
 import {
-  SystemConfigControllerDelete,
+  SystemConfigControllerDeleteGroup,
+  SystemConfigControllerDeleteGroupItem,
   SystemConfigControllerGetAll,
   SystemConfigControllerGetSystemPageConfig,
   SystemConfigControllerUpdate,
-  SystemConfigControllerUpdateSystemPageConfig,
 } from "@/api/SystemConfigControllerApi";
 import type { SystemConfigDto } from "@/api/dto/SystemConfigDto";
 const ConfigPage = ref(new SystemConfigPage());
@@ -171,21 +171,34 @@ const openEditGrep = (groupItem: any) => {
 };
 
 const EditGrepItemRef = ref();
-const openEditGrepItem = (
-  groupItemList: ConfigGroupItem[] | any,
-  configItem: ConfigGroupItem | any
-) => {
-  EditGrepItemRef.value.open(groupItemList, configItem);
+const openEditGrepItem = (group: any, configItem: ConfigGroupItem | any) => {
+  const resData = configItem?.confSelect
+    ? ConfigResValueList.value[configItem.confSelect]
+    : null;
+  EditGrepItemRef.value.open(group, configItem, resData);
 };
-const delGroup = (index: number) => {
+const delGroup = async (index: number) => {
   const group = ConfigPage.value.group;
-  if (group) {
-    if (!group[index].configItem?.length) {
-      group.splice(index, 1);
-    } else {
-      alertWarning("请先删除所有配置项");
-    }
+  if (!group) {
+    return;
   }
+  if (group[index].configItem?.length) {
+    alertWarning("请先删除所有配置项");
+    return;
+  }
+  if (!group[index]._id) {
+    alertWarning("分组ID缺失");
+    return;
+  }
+  const {
+    data: { status, message },
+  } = await SystemConfigControllerDeleteGroup(group[index]._id as string);
+  if (status != 1) {
+    alertWarning(message);
+    return;
+  }
+  alertSuccess("删除成功");
+  await loadConfig();
 };
 const delConfigItem = async (
   configGroupItem: ConfigGroupItem[] | any,
@@ -193,34 +206,53 @@ const delConfigItem = async (
 ) => {
   const {
     data: { status, message },
-  } = await SystemConfigControllerDelete(configGroupItem[index].confSelect);
+  } = await SystemConfigControllerDeleteGroupItem(
+    configGroupItem[index].confSelect
+  );
   if (status == 1) {
-    configGroupItem.splice(index, 1);
     alertSuccess("删除成功");
+    await loadConfig();
   } else {
     alertWarning(message);
   }
 };
-let oldConfigPage = "";
-watchEffect(async () => {
-  if (
-    ConfigPage.value.group &&
-    oldConfigPage != JSON.stringify(ConfigPage.value)
-  ) {
-    //保存变更到服务器
-    const {
-      data: { status, message },
-    } = await SystemConfigControllerUpdateSystemPageConfig({
-      confValue: JSON.stringify(ConfigPage.value),
-    });
-    if (status != 1) {
-      alertWarning(message);
-    } else {
-      oldConfigPage = JSON.stringify(ConfigPage.value);
-      paramInit();
-    }
+const loadConfig = async () => {
+  // 从服务器获取页面布局（分组/分组项已在服务端组装为同样的 JSON 字符串）
+  const {
+    data: { status, data, message },
+  } = await SystemConfigControllerGetSystemPageConfig();
+  if (status != 1) {
+    alertWarning(message);
+    return;
   }
-});
+  if (data) {
+    ConfigPage.value = JSON.parse(data);
+  }
+  if (!ConfigPage.value.group) {
+    ConfigPage.value.group = [];
+  }
+  paramInit();
+  // 拉取配置值
+  ConfigResValueList.value = {};
+  const {
+    data: { status: valueStatus, data: resData, message: valueMessage },
+  } = await SystemConfigControllerGetAll();
+  if (valueStatus == 1) {
+    resData.forEach((item: SystemConfigDto) => {
+      if (item.confSelect) {
+        ConfigResValueList.value[item.confSelect] = item;
+        /**
+         * ConfigResValueList示例
+         * {
+         *  DC00010001:{}
+         * }
+         */
+      }
+    });
+  } else {
+    alertWarning(valueMessage);
+  }
+};
 const paramInit = () => {
   ConfigPage.value.group.forEach((item) => {
     if (item.name && !ConfigValueList.value[`${item.name}`]) {
@@ -243,44 +275,7 @@ const paramInit = () => {
     }
   });
 };
-onMounted(async () => {
-  // const ConfigPageString = window.localStorage.getItem("ConfigPage");
-  // 从服务器获取页面数据
-  const {
-    data: { status, data, message },
-  } = await SystemConfigControllerGetSystemPageConfig();
-  if (status == 1) {
-    const ConfigPageString = data;
-    oldConfigPage = data;
-    if (ConfigPageString) {
-      ConfigPage.value = JSON.parse(ConfigPageString);
-    }
-    if (!ConfigPage.value.group) {
-      ConfigPage.value.group = [];
-    }
-    paramInit();
-    const {
-      data: { status, data: resData, message },
-    } = await SystemConfigControllerGetAll();
-    if (status == 1) {
-      resData.forEach((item: SystemConfigDto) => {
-        if (item.confSelect) {
-          ConfigResValueList.value[item.confSelect] = item;
-          /**
-           * ConfigResValueList示例
-           * {
-           *  DC00010001:{}
-           * }
-           */
-        }
-      });
-    } else {
-      alertWarning(message);
-    }
-  } else {
-    alertWarning(message);
-  }
-});
+onMounted(loadConfig);
 /**
  * 保存编辑页面配置
  */

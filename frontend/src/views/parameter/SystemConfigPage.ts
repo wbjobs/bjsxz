@@ -3,6 +3,10 @@ export class SystemConfigPage {
 }
 export class ConfigGroup {
   /**
+   * 分组ID（服务端返回，新建时为空）
+   */
+  _id?: string;
+  /**
    * 分组名称
    */
   name!: string;
@@ -24,6 +28,14 @@ export class ConfigGroup {
   sortAsc!: number;
 }
 export class ConfigGroupItem {
+  /**
+   * 分组项ID（服务端返回，新建时为空）
+   */
+  _id?: string;
+  /**
+   * 所属分组ID
+   */
+  groupId?: string;
   /**
    * 配置字典类型
    */
