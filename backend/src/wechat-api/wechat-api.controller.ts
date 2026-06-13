@@ -11,7 +11,10 @@ import { LOGIN_QR_STATUS, REFUND_STATUS, TRADE_STATE } from './dto/enum.dto';
 import { WeChatApiService } from './wechat-api.service';
 import { WsGateway } from 'src/web-socket/ws.gateway';
 import { WxMPApiService } from './wx-mp-api.service';
+import { WxTaskService } from './wx-task.service';
 import { MemberManagementService } from 'src/member-management/member-management.service';
+import { TaskLogService } from 'src/task-management/task-log.service';
+import { TaskLogPageDto } from 'src/task-management/dto/task-log-page.dto';
 
 @ApiTags('微信相关API')
 @Controller('wechat')
@@ -20,6 +23,8 @@ export class WeChatApiController {
     constructor(
         private weChatApiService: WeChatApiService,
         private wxMPApiService: WxMPApiService,
+        private wxTaskService: WxTaskService,
+        private taskLogService: TaskLogService,
         private systemLogService: SystemLogService,
         private redisCacheService: RedisCacheService,
         private memberManagementService: MemberManagementService,
@@ -45,6 +50,33 @@ export class WeChatApiController {
             rsp.success('获取成功', await this.wxMPApiService.getAllMpUserInfo({ user: { userName: '系统' } }));
         } catch (e) {
             console.log(e);
+            rsp.warring(e.toString());
+        }
+        return rsp;
+    }
+    @Get('syncMpUser')
+    @AuthTag('syncMpUser')
+    @ApiOperation({ description: '手动强制同步微信公众号用户（忽略开关和冷却）' })
+    @UseGuards(JwtAuthGuard, PowerGuard)
+    async syncMpUser(@Req() req: any): Promise<ResponseInfoDto<any>> {
+        const rsp = new ResponseInfoDto<any>(req);
+        try {
+            const result = await this.wxTaskService.forceSync(req);
+            rsp.success('同步完成', result);
+        } catch (e) {
+            rsp.warring(e.toString());
+        }
+        this.systemLogService.create('微信同步任务', `手动强制同步公众号用户, ${rsp.message}`, req);
+        return rsp;
+    }
+    @Get('taskLog')
+    @ApiOperation({ description: '任务日志分页查询' })
+    @UseGuards(JwtAuthGuard, PowerGuard)
+    async taskLog(@Query() pageDto: TaskLogPageDto, @Req() req: any): Promise<ResponseInfoDto<PageResponseDto<any>>> {
+        const rsp = new ResponseInfoDto<PageResponseDto<any>>(req);
+        try {
+            rsp.success('查询成功', await this.taskLogService.getPage(pageDto));
+        } catch (e) {
             rsp.warring(e.toString());
         }
         return rsp;

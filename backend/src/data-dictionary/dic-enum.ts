@@ -131,5 +131,5 @@ export enum DC0013 {
 export enum DC0014 {
     'appid' = 'DC00140001',
     'secret' = 'DC00140002',
-    
+    '是否启用自动同步' = 'DC00140003',
 }

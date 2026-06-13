@@ -8,6 +8,7 @@ import { CreateTaskService } from './create-task.service';
 import { MemberManagementModule } from 'src/member-management/member-management.module';
 import { WeChatApiModule } from 'src/wechat-api/wechat-api.module';
 import { RedisCacheModule } from 'src/redis-cache/redis-cache.module';
+import { TaskLogModule } from './task-log.module';
 const envConfig = new EnvConfig();
 @Module({
     imports: [
@@ -22,7 +23,8 @@ const envConfig = new EnvConfig();
         }),
         MemberManagementModule,
         WeChatApiModule,
-        RedisCacheModule
+        RedisCacheModule,
+        TaskLogModule
     ],
     providers: [CronTaskService, CreateTaskService, RunTaskService],
     exports: [CronTaskService, RunTaskService],

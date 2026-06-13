@@ -19,6 +19,7 @@ import { WxMpUserService } from './wx-mp-user.service';
 import { MpTplMsgRequestDto } from './dto/mp-tpl-msg-request.dto';
 import { WxMpDto } from './dto/wx-mp.dto';
 import { WxMpUserDto } from './dto/wx-mp-user.dto';
+import { SyncResult } from 'src/task-management/task-log.service';
 const WxPay = require('wechatpay-node-v3');
 /**
  * 
@@ -67,7 +68,7 @@ export class WxMPApiService {
     /**
      * 获取微信公众号用户信息
      */
-    async getAllMpUserInfo(req: any): Promise<any> {
+    async getAllMpUserInfo(req: any): Promise<SyncResult> {
         const wxMpApi = await this.init();
         const getAll = async (next_openid = ""): Promise<string[]> => {
             try {
@@ -87,19 +88,22 @@ export class WxMPApiService {
 
         }
         let openids: string[] = await getAll();
-        console.log('总数', openids.length);
+        const totalCount = openids.length;
+        this.logger.log(`拉取到公众号用户总数: ${totalCount}`);
+        let deleteCount = 0;
+        let newCount = 0;
         if (openids.length > 0) {
             // 清理取消关注的用户
-            await this.wxMpUserService.deleteNotInOpenIds(openids);
+            deleteCount = await this.wxMpUserService.deleteNotInOpenIds(openids);
             // 计算需要插入的用户
             openids = await this.wxMpUserService.getNewUser(openids);
-            console.log('新用户', openids);
+            newCount = openids.length;
+            this.logger.log(`新用户: ${newCount}, 待删除: ${deleteCount}`);
             let start = 0;
             let end = 99;
             let now = new Date();
             let userInfoList = [];
             const install = async () => {
-                console.log('批次', start + '-' + end);
                 const hundred = openids.slice(start, end);
                 now = new Date(now.getTime() + start);
                 // 查询微信公众号用户的，详情并存储
@@ -108,7 +112,6 @@ export class WxMPApiService {
                     const d = new WxMpUserDto(item, req);
                     d.addDate = new Date(now.getTime() + i);
                     d.updateDate = new Date(now.getTime() + i);
-                    // console.log(d);
                     userInfoList.push(d);
                 });
                 if (openids.length > (end + 1)) {
@@ -120,9 +123,10 @@ export class WxMPApiService {
             }
             if (openids.length > 0) {
                 await install();
-                return await this.wxMpUserService.installMany(userInfoList);
+                await this.wxMpUserService.installMany(userInfoList);
             }
         }
+        return { totalCount, newCount, deleteCount };
     }
     /**
      * 验证用户是否关注了微信公众号

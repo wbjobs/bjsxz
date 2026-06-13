@@ -14,7 +14,7 @@ import { WxMpUser, WxMpUserSchema } from './dto/wx-mp-user.schema';
 import { WxMpUserService } from './wx-mp-user.service';
 import { WxMPApiService } from './wx-mp-api.service';
 import { WxTaskService } from './wx-task.service';
-import { TaskManagementModule } from 'src/task-management/task-management.module';
+import { TaskLogModule } from 'src/task-management/task-log.module';
 
 @Module({
     imports: [
@@ -26,7 +26,8 @@ import { TaskManagementModule } from 'src/task-management/task-management.module
         MemberManagementModule,
         RedisCacheModule,
         SystemConfigModule,
-        WSModule
+        WSModule,
+        TaskLogModule
     ],
     providers: [WeChatApiService, WxTaskService, WxMpUserService, WxMPApiService],
     exports: [WeChatApiService, WxTaskService, WxMpUserService, WxMPApiService],
