@@ -18,6 +18,7 @@ import { TRANSFER_SCENE_ID } from 'src/wechat-api/dto/enum.dto';
 import { WxMPApiService } from 'src/wechat-api/wx-mp-api.service';
 import { MpTplMsgRequestDto } from 'src/wechat-api/dto/mp-tpl-msg-request.dto';
 import { MemberManagementService } from 'src/member-management/member-management.service';
+import { WithdrawalNotificationService } from './withdrawal-notification.service';
 
 /**
  *  提现申请
@@ -34,6 +35,7 @@ export class WithdrawalManagementService {
         private weChatApiService: WeChatApiService,
         private wxMPApiService: WxMPApiService,
         private memberManagementService: MemberManagementService,
+        private notificationService: WithdrawalNotificationService,
 
     ) { };
 
@@ -183,6 +185,10 @@ export class WithdrawalManagementService {
             });
         });
         const data = await run();
+        // 事务提交后异步通知财务，不阻塞主流程
+        this.notificationService.onApplicationCreated(data).catch(err =>
+            this.logger.error('提现申请通知发送失败', err)
+        );
         return data;
     }
     /**
@@ -221,6 +227,10 @@ export class WithdrawalManagementService {
             });
         });
         const data = await run();
+        // 事务提交后异步通知申请人，不阻塞主流程
+        this.notificationService.onApplicationRefused(data).catch(err =>
+            this.logger.error('提现拒绝通知发送失败', err)
+        );
         return data;
     }
     /**
@@ -278,6 +288,11 @@ export class WithdrawalManagementService {
                 rej(err);
             });
         });
-        return await run();
+        const data = await run();
+        // 事务提交后异步通知申请人，不阻塞主流程
+        this.notificationService.onApplicationApproved(data).catch(err =>
+            this.logger.error('提现审核通过通知发送失败', err)
+        );
+        return data;
     }
 }
