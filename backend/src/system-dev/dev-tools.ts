@@ -6,6 +6,7 @@ import { ModuleConf } from "./dto/module-conf.schema";
 import { ModuleField } from "./dto/module-field.schema";
 import { ModuleSearch } from "./dto/module-search.schema";
 import { DicTree } from "src/data-dictionary/dto/dic-tree.dto";
+import { AutoIntegrate } from "./auto-integrate";
 
 const PATH_CONF = {
     backend: __dirname.replace('dist\\system-dev', 'src'),
@@ -357,6 +358,48 @@ export class DevTools {
         if (!existsSync(TEMP_PATH_CONF.frontend)) {
             mkdirSync(TEMP_PATH_CONF.frontend);
         }
+    }
+    /**
+     * 把后端模块注册到 app.module（带标记、幂等）。
+     */
+    integrateAppModule(moduleConf: ModuleConf): { target: string; action: string } {
+        const filePath = `${PATH_CONF.backend}/app.module.ts`;
+        if (!existsSync(filePath)) {
+            return { target: 'appModule', action: 'missing-file' };
+        }
+        const className = `${this.getBigModuleTitle(moduleConf.nameEn)}Module`;
+        const importPath = `./${moduleConf.nameEn}/${moduleConf.nameEn}.module`;
+        const { content, action } = new AutoIntegrate().registerBackendModule(
+            readFileSync(filePath).toString(),
+            { className, importPath },
+        );
+        if (action === 'added') {
+            writeFileSync(filePath, content);
+        }
+        return { target: 'appModule', action };
+    }
+    /**
+     * 把前端页面路由注册到 extend/business（带标记、幂等）。
+     */
+    integrateRoute(moduleConf: ModuleConf): { target: string; action: string } {
+        const filePath = `${PATH_CONF.frontend.replace('views', 'router/extend')}/business.ts`;
+        if (!existsSync(filePath)) {
+            return { target: 'route', action: 'missing-file' };
+        }
+        const small = this.getSmallModuleTitle(moduleConf.nameEn);
+        const { content, action } = new AutoIntegrate().registerFrontendRoute(
+            readFileSync(filePath).toString(),
+            {
+                path: small,
+                name: small,
+                componentPath: `@/views/${small}/Index.vue`,
+                title: moduleConf.name,
+            },
+        );
+        if (action === 'added') {
+            writeFileSync(filePath, content);
+        }
+        return { target: 'route', action };
     }
     small: any;
     /**

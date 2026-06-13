@@ -7,6 +7,7 @@ export class CreateCodeConfDto {
         this.config = new CreateConf();
         this.backendFile = new BackendFile();
         this.frontendFile = new FrontEndFile();
+        this.autoIntegrate = new AutoIntegrateConf();
     }
     /**
      * 是否生成前端
@@ -36,6 +37,7 @@ export class CreateCodeConfDto {
     config!: CreateConf;
     backendFile!: BackendFile;
     frontendFile!: FrontEndFile;
+    autoIntegrate!: AutoIntegrateConf;
 }
 export class BackendFile {
     constructor() {
@@ -78,6 +80,17 @@ export class CreateConf {
     update?: boolean;
     query?: boolean;
     UUID?: boolean;
+}
+// 自动接入配置（默认全部关闭，需显式勾选）
+export class AutoIntegrateConf {
+    constructor() {
+        this.appModule = false;
+        this.route = false;
+        this.menu = false;
+    }
+    appModule?: boolean;
+    route?: boolean;
+    menu?: boolean;
 }
 export enum UNI_LIST_TYPE {
     "正常" = 1,

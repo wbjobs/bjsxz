@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm --prefix backend install --no-audit --no-fund)",
+      "Bash(ls E:/claudeCoding/my-worktrees/bjsxz-4/opus-bench-bjsxz-4-opus-20260614-013421/backend/node_modules/.bin/jest*)",
+      "Bash(npm install:*)",
+      "Bash(npx jest:*)"
+    ]
+  }
+}

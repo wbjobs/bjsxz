@@ -29,6 +29,8 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { WSModule } from './web-socket/ws.module';
 import { WithdrawalManagementModule } from './withdrawal-management/withdrawal-management.module';
 import { BullTaskModule } from './task-management/bull-task.module';
+// #region auto-gen-import
+// #endregion auto-gen-import
 const envConfig = new EnvConfig();
 @Module({
   imports: [
@@ -72,7 +74,9 @@ const envConfig = new EnvConfig();
     SystemDevModule,
     // TaskManagementModule,
     TaskRunModule,
-    WithdrawalManagementModule
+    WithdrawalManagementModule,
+    // #region auto-gen-module
+    // #endregion auto-gen-module
   ],
   controllers: [AppController],
   providers: [AppService],

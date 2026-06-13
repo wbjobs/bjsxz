@@ -293,5 +293,46 @@ export class SystemDevService {
         }
         const createCount = moduleConf.createCount + 1;
         await this.moduleConf.findByIdAndUpdate(moduleConf._id, { $set: { createCount } });
+        // 自动接入：仅在正式路径下执行，best-effort，失败不阻断生成
+        const integrate: { target: string; action: string }[] = [];
+        const auto = createCodeConfDto.autoIntegrate;
+        if (auto && !createCodeConfDto.isTemp) {
+            if (auto.appModule && createCodeConfDto.backend) {
+                try {
+                    integrate.push(devTools.integrateAppModule(moduleConf));
+                } catch (e) {
+                    integrate.push({ target: 'appModule', action: 'error' });
+                }
+            }
+            if (auto.route && createCodeConfDto.frontend) {
+                try {
+                    integrate.push(devTools.integrateRoute(moduleConf));
+                } catch (e) {
+                    integrate.push({ target: 'route', action: 'error' });
+                }
+            }
+            if (auto.menu) {
+                integrate.push(await this.mountMenuSafe(UUID));
+            }
+        }
+        return { integrate };
+    }
+    /**
+     * 软包装 createMenu：把抛错翻译成接入报告动作，避免阻断生成。
+     */
+    private async mountMenuSafe(UUID: String): Promise<{ target: string; action: string }> {
+        try {
+            await this.createMenu(UUID);
+            return { target: 'menu', action: 'added' };
+        } catch (e) {
+            const msg = String(e);
+            if (msg.includes('无需重复挂载')) {
+                return { target: 'menu', action: 'skipped-exists' };
+            }
+            if (msg.includes('请选择需要挂载的菜单')) {
+                return { target: 'menu', action: 'no-parent-menu' };
+            }
+            return { target: 'menu', action: 'error' };
+        }
     }
 }

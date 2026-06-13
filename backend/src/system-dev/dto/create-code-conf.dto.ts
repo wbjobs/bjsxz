@@ -81,6 +81,24 @@ export class CreateConf {
     })
     UUID: boolean;
 }
+// 自动接入配置
+export class AutoIntegrateConf {
+    @ApiProperty({
+        description: '注册模块到 app.module',
+        required: false
+    })
+    appModule: boolean;
+    @ApiProperty({
+        description: '注册前端路由到 extend/business',
+        required: false
+    })
+    route: boolean;
+    @ApiProperty({
+        description: '挂载菜单',
+        required: false
+    })
+    menu: boolean;
+}
 // 生成代码配置
 export class CreateCodeConfDto {
     @ApiProperty({
@@ -125,6 +143,11 @@ export class CreateCodeConfDto {
         required: false
     })
     frontendFile: FrontEndFile;
+    @ApiProperty({
+        description: '自动接入配置',
+        required: false
+    })
+    autoIntegrate: AutoIntegrateConf;
 }
 export enum UNI_LIST_TYPE {
     "正常" = 1,

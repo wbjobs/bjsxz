@@ -47,6 +47,8 @@ const rotes = [
                 name: 'withdrawalManagement',
                 meta: { title: '提现管理' }
             },
+            // #region auto-gen-route
+            // #endregion auto-gen-route
         ]
     }]
 export default rotes;

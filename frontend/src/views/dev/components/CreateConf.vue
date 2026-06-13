@@ -65,6 +65,31 @@
           size="large"
         />
       </el-form-item>
+      <el-form-item label="自动接入">
+        <el-checkbox
+          v-if="form.backend"
+          v-model="form.autoIntegrate.appModule"
+          :disabled="form.isTemp"
+          label="注册模块(app.module)"
+          size="large"
+        />
+        <el-checkbox
+          v-if="form.frontend"
+          v-model="form.autoIntegrate.route"
+          :disabled="form.isTemp"
+          label="注册路由(extend)"
+          size="large"
+        />
+        <el-checkbox
+          v-model="form.autoIntegrate.menu"
+          :disabled="form.isTemp"
+          label="挂载菜单"
+          size="large"
+        />
+        <span v-if="form.isTemp" style="color: #999; margin-left: 8px"
+          >临时路径下不自动接入</span
+        >
+      </el-form-item>
     </el-form>
     <template #footer>
       <el-button type="primary" @click="save()">生成</el-button>
@@ -95,18 +120,38 @@ const close = () => {
   openState.value = false;
 };
 const createCodeLoading = ref(false);
+const targetLabel: Record<string, string> = {
+  appModule: "app.module",
+  route: "路由",
+  menu: "菜单",
+};
+const actionLabel: Record<string, string> = {
+  added: "已添加",
+  "skipped-exists": "已存在跳过",
+  "missing-marker": "缺标记跳过",
+  "missing-file": "缺文件跳过",
+  "no-parent-menu": "未选父菜单",
+  error: "失败",
+};
+const formatIntegrate = (r: { target: string; action: string }) =>
+  `${targetLabel[r.target] ?? r.target}${actionLabel[r.action] ?? r.action}`;
 const save = async () => {
   if (!props.moduleForm.UUID) {
     throw new Error("UUID不能为空");
   }
   createCodeLoading.value = true;
   const {
-    data: { status, message },
+    data: { status, message, data },
   } = await SystemDevControllerCreateCode(props.moduleForm.UUID, form.value);
   createCodeLoading.value = false;
   if (status === 1) {
-    alertSuccess("生成成功");
-    emit('getModelList');
+    const report = data?.integrate ?? [];
+    if (report.length) {
+      alertSuccess(`生成成功；接入：${report.map(formatIntegrate).join("；")}`);
+    } else {
+      alertSuccess("生成成功");
+    }
+    emit("getModelList");
   } else {
     alertWarning(message);
   }
