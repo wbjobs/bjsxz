@@ -30,13 +30,16 @@
       </span>
     </template>
   </el-dialog>
+  <FilePreviewModal v-model="previewVisible" :files="previewFiles" :initial-index="previewIndex" />
 </template>
 <script lang="ts" setup>
 import { ref, reactive, <%if(fieldList.filter(item => item.dom == 'MoreText').length) {%> onBeforeUnmount, shallowRef <%}%>} from "vue";
 import axios from "axios";
 import PrivateImage from "@/views/components/PrivateImage.vue";
+import FilePreviewModal from "@/views/components/FilePreviewModal.vue";
 import { btnShow } from "@/utils/buttonShow";
 import { getToken } from "@/utils/authTokenUtil";
+import { extractUUID } from "@/composables/useFilePreview";
 import { viewIcon } from "@/utils/enum/iconBase64";
 import { alertSuccess,alertWarning } from "@/utils/message";<%if(fieldList.filter(item => item.dom == 'MoreText').length) {%>
 import "@wangeditor/editor/dist/css/style.css";
@@ -66,6 +69,14 @@ const show = ref(false);
 const title = ref("添加<%=moduleConf.name%>")
 const form = ref(new <%=getBigModuleTitle(moduleConf.nameEn) %>Dto());
 const <%=getSmallModuleTitle(moduleConf.nameEn) %>FormRef = ref<FormInstance>();
+const previewVisible = ref(false);
+const previewFiles = ref<{ fileUUID: string; fileName?: string }[]>([]);
+const previewIndex = ref(0);
+const onFilePreview = (files: { fileUUID: string; fileName?: string }[], index: number) => {
+  previewFiles.value = files;
+  previewIndex.value = index;
+  previewVisible.value = true;
+};
 const rules = reactive<FormRules>({
   <% for(let i=0;i<fieldList.length;i++) { if(fieldList[i].notNull) {%>
   <%=fieldList[i].nameEn %>: [

@@ -38,8 +38,22 @@
           />
           <% } else if(fieldList[i].dom == "PrivateImage") { %>
             <PrivateImage
-            :srcArr="scope.row.<%=fieldList[i].nameEn %>.split(';').map((item: string) => item.split(',')[1] ? `/api${item.split(',')[1]}` : '').filter((item: any) => Boolean(item))"
+            :srcArr="scope.row.<%=fieldList[i].nameEn %>.split(';').map((item: string) => item.split(',')[1] ? item.split(',')[1] : '').filter((item: any) => Boolean(item))"
+            @preview="onFilePreview"
           />
+          <% } else if(fieldList[i].dom == "File") { %>
+          <div v-if="scope.row.<%=fieldList[i].nameEn %>">
+            <el-button
+              v-for="(fileItem, fileIdx) in scope.row.<%=fieldList[i].nameEn %>.split(';').filter((item: string) => Boolean(item))"
+              :key="fileIdx"
+              size="small"
+              type="primary"
+              link
+              @click="onFilePreview([{ fileUUID: fileItem.split(',')[1]?.replace('/file/private/', '') || '', fileName: fileItem.split(',')[0] || '文件' }], 0)"
+            >
+              {{ fileItem.split(',')[0] || '文件' + (fileIdx + 1) }}
+            </el-button>
+          </div>
             <% } else { %>
           {{ scope.row.<%=fieldList[i].nameEn %> }}<% } %>
         </template>
@@ -98,6 +112,7 @@
       />
     </div>
     <<%=getBigModuleTitle(moduleConf.nameEn) %>Form ref="<%=getSmallModuleTitle(moduleConf.nameEn) %>FormRef" @Refresh="getPage" />
+    <FilePreviewModal v-model="previewVisible" :files="previewFiles" :initial-index="previewIndex" />
   </div>
 </template>
 <script lang="ts">
@@ -130,6 +145,7 @@ export default {
 import { ref } from "vue";
 import axios from "axios";
 import PrivateImage from "@/views/components/PrivateImage.vue";
+import FilePreviewModal from "@/views/components/FilePreviewModal.vue";
 import { Delete, Edit } from "@element-plus/icons-vue";
 import { btnShow } from "@/utils/buttonShow";
 import <%=getBigModuleTitle(moduleConf.nameEn) %>Form from "@/views/<%=getSmallModuleTitle(moduleConf.nameEn) %>/components/<%=getBigModuleTitle(moduleConf.nameEn) %>Form.vue";
@@ -145,6 +161,14 @@ const <%=getSmallModuleTitle(moduleConf.nameEn) %>FormRef = ref();
 const listLoading = ref(false);
 const list = ref(new Array<<%=getBigModuleTitle(moduleConf.nameEn) %>Dto>());
 const total = ref(0);
+const previewVisible = ref(false);
+const previewFiles = ref<{ fileUUID: string; fileName?: string }[]>([]);
+const previewIndex = ref(0);
+const onFilePreview = (files: { fileUUID: string; fileName?: string }[], index: number) => {
+  previewFiles.value = files;
+  previewIndex.value = index;
+  previewVisible.value = true;
+};
 const params = ref(
   {
     pageIndex: 1,

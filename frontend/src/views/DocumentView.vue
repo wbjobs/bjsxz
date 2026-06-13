@@ -71,7 +71,7 @@ const imgSrc = `${route.query.url}`;
 const rotateDeg = ref(0);
 const scale = ref(1);
 // FIXME:上线后请修改为自己的onlyOffice地址
-const documentServerUrl = ref('http://localhost:666/')
+const documentServerUrl = ref(import.meta.env.VITE_ONLYOFFICE_URL || 'http://localhost:666/')
 const rotate = () => {
     rotateDeg.value += 90;
 }

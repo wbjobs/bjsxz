@@ -12,7 +12,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { Response } from 'express';
 import { PageRequestDto } from 'src/common-dto/page-request.dto';
 import { RedisCacheService } from 'src/redis-cache/redis-cache.service';
-import { isImage, isOffice } from './dto/file-type.dto';
+import { isImage, isOffice, isVideo, isPreviewable } from './dto/file-type.dto';
 import { UUID } from 'src/utils/random-tools';
 
 @ApiTags('文件管理')
@@ -86,13 +86,16 @@ export class FileUploadController {
             res.attachment(
                 `${fileUUID}_${file.fileName}`,
             );
-            if (file.path.endsWith('pdf')) {
-                res.setHeader('Content-Disposition', `inline; filename=${fileUUID}_${file.fileName}`)
+            const fileType = file.path.split('.').pop()?.toLowerCase();
+            if (fileType === 'pdf' || isImage(fileType) || isVideo(fileType)) {
+                res.setHeader('Content-Disposition', `inline; filename=${fileUUID}_${file.fileName}`);
+            }
+            if (isVideo(fileType)) {
+                res.setHeader('Accept-Ranges', 'bytes');
             }
             readStream.pipe(res);
         } else {
             res.json(new ResponseInfoDto(req).error('链接已过期'));
-            res.send();
         }
     }
     @Get('downPrivateTemp/:fileUUID')
@@ -102,11 +105,10 @@ export class FileUploadController {
     async downPrivateTemp(@Param("fileUUID") fileUUID: string, @Res() res: Response, @Req() req: any): Promise<any> {
         const viewUUID = UUID();
         const { readStream, file } = await this.fileUploadService.getFileByUUID(fileUUID);
-        const fileType = file.path.split('.').pop();
-        if (isOffice(fileType) || isImage(fileType)) {
+        const fileType = file.path.split('.').pop()?.toLowerCase();
+        if (isPreviewable(fileType)) {
             await this.redisCacheService.set(viewUUID, file.UUID, 30 * 60);
             res.json(new ResponseInfoDto(req).success('成功', { viewUUID, fileType, file }));
-            res.send();
         } else {
             res.contentType(
                 file.contentType,
@@ -134,6 +136,38 @@ export class FileUploadController {
         // btoa弃用，编码：Buffer.from(str, 'utf8').toString('base64'); 解码：Buffer.from(base64, 'base64').toString('utf8')
         res.setHeader('file-Name', Buffer.from(encodeURI(`${file._id}${file.fileName}`), 'utf8').toString('base64'));
         readStream.pipe(res);
+    }
+
+    @Post('batchTempUrls')
+    @AuthTag('batchTempUrls')
+    @ApiOperation({ description: 'batchTempUrls:批量生成私有文件临时访问链接,30分钟过期' })
+    @UseGuards(JwtAuthGuard, PowerGuard)
+    async batchTempUrls(@Body() body: { uuids: string[] }, @Req() req: any): Promise<ResponseInfoDto<any>> {
+        const rsp = new ResponseInfoDto<any>(req);
+        try {
+            if (!body.uuids || !Array.isArray(body.uuids) || body.uuids.length === 0) {
+                return rsp.warring('uuids不能为空');
+            }
+            if (body.uuids.length > 50) {
+                return rsp.warring('单次最多请求50个');
+            }
+            const result: Record<string, any> = {};
+            for (const fileUUID of body.uuids) {
+                try {
+                    const viewUUID = UUID();
+                    const { file } = await this.fileUploadService.getFileByUUID(fileUUID, true);
+                    const fileType = file.path.split('.').pop()?.toLowerCase();
+                    await this.redisCacheService.set(viewUUID, file.UUID, 30 * 60);
+                    result[fileUUID] = { viewUUID, fileType, fileName: file.fileName };
+                } catch (e) {
+                    // skip files that don't exist
+                }
+            }
+            rsp.success('成功', result);
+        } catch (e) {
+            rsp.warring(e.toString());
+        }
+        return rsp;
     }
 
     @Delete('delete/:id')

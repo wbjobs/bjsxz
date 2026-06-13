@@ -65,6 +65,7 @@
       :limit="1"
       :headers="{ Authorization: `Bearer ${token}` }"
       :on-success="uploadSuccess"
+      :on-preview="filePreview"
       :auto-upload="false"
       v-if="props.configGroupItem.dom == 'File'"
       style="width: 100%"
@@ -85,6 +86,7 @@
       {{ props.resData?.isSet ? "已设置" : "未设置" }}
     </h5>
   </el-form-item>
+  <FilePreviewModal v-model="previewVisible" :files="previewFiles" :initial-index="previewIndex" />
 </template>
 
 <script lang="ts" setup>
@@ -95,6 +97,8 @@ import type { UploadInstance, UploadUserFile } from "element-plus";
 import { alertWarning } from "@/utils/message";
 import axios from "axios";
 import { SystemConfigDto } from "@/api/dto/SystemConfigDto";
+import FilePreviewModal from "@/views/components/FilePreviewModal.vue";
+import { extractUUID } from "@/composables/useFilePreview";
 const props = defineProps({
   configGroupItem: {
     type: ConfigGroupItem,
@@ -127,6 +131,18 @@ const selectValue = ref([
   },
 ]);
 const fileList = ref<UploadUserFile[]>([]);
+const previewVisible = ref(false);
+const previewFiles = ref<{ fileUUID: string; fileName?: string }[]>([]);
+const previewIndex = ref(0);
+const filePreview = (file: any) => {
+  const url = file.url || '';
+  const uuid = extractUUID(url) || file.response?.data?.UUID || '';
+  if (uuid) {
+    previewFiles.value = [{ fileUUID: uuid, fileName: file.name }];
+    previewIndex.value = 0;
+    previewVisible.value = true;
+  }
+};
 const uploadSuccess = (res: any) => {
   const { status, data, message } = res;
   if (status == 1) {

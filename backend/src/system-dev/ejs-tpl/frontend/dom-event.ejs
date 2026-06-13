@@ -131,7 +131,12 @@
         }
     };
     const <%=fieldEnName %>Preview = (file: any) => {
-        console.log("handlePreview",file);
+        const uuid = extractUUID(file.url) || file.response?.data?.UUID || '';
+        if (uuid) {
+            previewFiles.value = [{ fileUUID: uuid, fileName: file.name }];
+            previewIndex.value = 0;
+            previewVisible.value = true;
+        }
     };
     const <%=fieldEnName %>Exceed = (files: any, fileList: any): any => {
         console.log("handleExceed", fileList);

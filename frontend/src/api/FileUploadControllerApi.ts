@@ -69,8 +69,15 @@ export const FileUploadControllerDelete = (id: string, config?: any) => {
 /**
 * getFileManagementPage:获取文件管理分页
 * pageSize：单页显示条数;pageIndex：当前页码;keyWord：搜索关键字;
-* @returns 
+* @returns
 */
 export const FileUploadControllerGetPage = (query: { pageSize: number,pageIndex: number,keyWord: string }, config?: any) => {
    return axios.get(`/api/file/getPage`, { params: query,...config });
+}
+/**
+* batchTempUrls:批量生成私有文件临时访问链接,30分钟过期
+* @returns
+*/
+export const FileUploadControllerBatchTempUrls = (uuids: string[], config?: any) => {
+   return axios.post(`/api/file/batchTempUrls`, { uuids }, config);
 }

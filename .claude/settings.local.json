@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git log:*)",
+      "Bash(npx tsc:*)",
+      "Bash(npx vue-tsc:*)",
+      "Bash(npx -p typescript tsc --noEmit)",
+      "Bash(npx nest:*)",
+      "Bash(npx vite:*)",
+      "Bash(npx -p typescript tsc --noEmit --skipLibCheck src/file-upload/dto/file-type.dto.ts src/file-upload/file-upload.controller.ts)"
+    ]
+  }
+}
