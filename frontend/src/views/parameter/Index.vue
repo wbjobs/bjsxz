@@ -4,22 +4,22 @@
       v-if="isDev"
       type="primary"
       class="add-group-btn"
-      @click="openEditGrep(null)"
+      @click="openEditGroup(null)"
       >新增配置组</el-button
     >
     <el-switch v-if="isDev" v-model="isDev"></el-switch>
     <div class="list-box">
       <div
         class="cell"
-        v-for="(groupItem, index) in ConfigPage.group"
-        :key="groupItem.name"
+        v-for="(groupItem, index) in groupList"
+        :key="groupItem.uuid || groupItem.name"
       >
         <div class="update">
           <span class="title">{{ groupItem.name }}</span>
           <el-button
-            v-loading="ConfigSaveLoading[groupItem.name]"
+            v-loading="ConfigSaveLoading[groupItem.uuid]"
             type="primary"
-            @click="save(groupItem.name)"
+            @click="save(groupItem)"
             >保存</el-button
           >
           <span class="link">
@@ -34,10 +34,10 @@
           <span v-if="isDev">
             <el-button
               type="text"
-              @click="openEditGrepItem(groupItem.configItem, null)"
+              @click="openEditItem(groupItem, null)"
               >新增配置项</el-button
             >
-            <el-button type="text" @click="openEditGrep(groupItem)"
+            <el-button type="text" @click="openEditGroup(groupItem)"
               >编辑</el-button
             >
             <el-popconfirm
@@ -45,7 +45,7 @@
               cancel-button-text="取消"
               confirm-button-type="danger"
               title="确定删除吗？"
-              @confirm="delGroup(index)"
+              @confirm="delGroup(groupItem)"
             >
               <template #reference>
                 <el-button type="text">删除</el-button>
@@ -85,7 +85,7 @@
                   >
                   <el-button
                     type="text"
-                    @click="openEditGrepItem(groupItem.configItem, configItem)"
+                    @click="openEditItem(groupItem, configItem)"
                     >编辑</el-button
                   >
                   <el-popconfirm
@@ -93,7 +93,7 @@
                     cancel-button-text="取消"
                     confirm-button-type="danger"
                     title="确定删除吗？"
-                    @confirm="delConfigItem(groupItem.configItem, cIndex)"
+                    @confirm="delConfigItem(configItem)"
                   >
                     <template #reference>
                       <el-button type="text">删除</el-button>
@@ -106,184 +106,146 @@
           <div v-else>
             <el-button
               type="text"
-              @click="openEditGrepItem(groupItem.configItem, null)"
+              @click="openEditItem(groupItem, null)"
               >新增配置项</el-button
             >
           </div>
         </div>
       </div>
     </div>
-    <EditGrep ref="EditGrepRef"></EditGrep>
-    <EditGrepItem ref="EditGrepItemRef"></EditGrepItem>
+    <EditGrepItem ref="EditGroupRef" @saved="loadGroups"></EditGrepItem>
+    <EditGrep ref="EditItemRef" @saved="loadGroups"></EditGrep>
   </div>
 </template>
 <script lang="ts" setup>
-import { onMounted, ref, watchEffect } from "vue";
-import { ConfigGroupItem, SystemConfigPage } from "./SystemConfigPage";
+import { onMounted, ref } from "vue";
 import EditGrep from "./components/EditGrep.vue";
 import EditGrepItem from "./components/EditGrepItem.vue";
 import FormItem from "./components/FormItem.vue";
 import { alertSuccess, alertWarning } from "@/utils/message";
 import { copyString } from "@/utils/tools";
+import { SystemConfigControllerGetAll } from "@/api/SystemConfigControllerApi";
 import {
-  SystemConfigControllerDelete,
-  SystemConfigControllerGetAll,
-  SystemConfigControllerGetSystemPageConfig,
-  SystemConfigControllerUpdate,
-  SystemConfigControllerUpdateSystemPageConfig,
-} from "@/api/SystemConfigControllerApi";
+  ConfigGroupControllerList,
+  ConfigGroupControllerSaveValues,
+  ConfigGroupControllerDelete,
+  ConfigGroupItemControllerDelete,
+} from "@/api/ConfigGroupControllerApi";
+import type { ConfigGroupResponse, ConfigGroupItemDto } from "@/api/ConfigGroupControllerApi";
 import type { SystemConfigDto } from "@/api/dto/SystemConfigDto";
-const ConfigPage = ref(new SystemConfigPage());
+
+const groupList = ref<ConfigGroupResponse[]>([]);
 const isDev = ref(window.location.hostname == "localhost");
-// isDev.value = false;
-const EditGrepRef = ref();
 const ConfigValueList = ref({} as any);
 const ConfigResValueList = ref({} as any);
 const ConfigSaveLoading = ref({} as any);
+
+const EditGroupRef = ref();
+const EditItemRef = ref();
+
 const formItemChange = (
   groupName: string,
-  configGroupItem: ConfigGroupItem,
+  configGroupItem: ConfigGroupItemDto,
   value: string
 ) => {
   if (configGroupItem.confSelect && ConfigValueList.value[groupName]) {
     ConfigValueList.value[groupName][configGroupItem.confSelect] = value;
   }
 };
-const save = async (groupName?: string) => {
-  if (groupName) {
-    console.log(ConfigValueList.value[groupName]);
-    ConfigSaveLoading.value[groupName] = true;
-    const axiosArr = [];
-    for (const dicCode in ConfigValueList.value[groupName]) {
-      axiosArr.push(
-        SystemConfigControllerUpdate(dicCode, {
-          confValue: ConfigValueList.value[groupName][dicCode],
-        })
-      );
+
+const save = async (group: ConfigGroupResponse) => {
+  const key = group.uuid;
+  ConfigSaveLoading.value[key] = true;
+  try {
+    const values = ConfigValueList.value[group.name] || {};
+    const {
+      data: { status, message },
+    } = await ConfigGroupControllerSaveValues(group.uuid, values);
+    if (status == 1) {
+      alertSuccess("保存成功");
+    } else {
+      alertWarning(message);
     }
-    await Promise.all(axiosArr);
-    ConfigSaveLoading.value[groupName] = false;
-    alertSuccess("保存成功");
+  } catch (e) {
+    alertWarning("保存失败");
+  } finally {
+    ConfigSaveLoading.value[key] = false;
   }
-};
-const openEditGrep = (groupItem: any) => {
-  EditGrepRef.value.open(ConfigPage.value.group, groupItem);
 };
 
-const EditGrepItemRef = ref();
-const openEditGrepItem = (
-  groupItemList: ConfigGroupItem[] | any,
-  configItem: ConfigGroupItem | any
-) => {
-  EditGrepItemRef.value.open(groupItemList, configItem);
+const openEditGroup = (group: ConfigGroupResponse | null) => {
+  EditGroupRef.value.open(group);
 };
-const delGroup = (index: number) => {
-  const group = ConfigPage.value.group;
-  if (group) {
-    if (!group[index].configItem?.length) {
-      group.splice(index, 1);
-    } else {
-      alertWarning("请先删除所有配置项");
-    }
-  }
-};
-const delConfigItem = async (
-  configGroupItem: ConfigGroupItem[] | any,
-  index: number
+
+const openEditItem = (
+  group: ConfigGroupResponse,
+  configItem: ConfigGroupItemDto | null
 ) => {
+  EditItemRef.value.open(group.uuid, configItem);
+};
+
+const delGroup = async (group: ConfigGroupResponse) => {
   const {
     data: { status, message },
-  } = await SystemConfigControllerDelete(configGroupItem[index].confSelect);
+  } = await ConfigGroupControllerDelete(group.uuid);
   if (status == 1) {
-    configGroupItem.splice(index, 1);
     alertSuccess("删除成功");
+    await loadGroups();
   } else {
     alertWarning(message);
   }
 };
-let oldConfigPage = "";
-watchEffect(async () => {
-  if (
-    ConfigPage.value.group &&
-    oldConfigPage != JSON.stringify(ConfigPage.value)
-  ) {
-    //保存变更到服务器
-    const {
-      data: { status, message },
-    } = await SystemConfigControllerUpdateSystemPageConfig({
-      confValue: JSON.stringify(ConfigPage.value),
-    });
-    if (status != 1) {
-      alertWarning(message);
-    } else {
-      oldConfigPage = JSON.stringify(ConfigPage.value);
-      paramInit();
-    }
+
+const delConfigItem = async (configItem: ConfigGroupItemDto) => {
+  const {
+    data: { status, message },
+  } = await ConfigGroupItemControllerDelete(configItem._id);
+  if (status == 1) {
+    alertSuccess("删除成功");
+    await loadGroups();
+  } else {
+    alertWarning(message);
   }
-});
+};
+
 const paramInit = () => {
-  ConfigPage.value.group.forEach((item) => {
+  groupList.value.forEach((item) => {
     if (item.name && !ConfigValueList.value[`${item.name}`]) {
       ConfigValueList.value[`${item.name}`] = {};
-      /**
-       * ConfigValueList示例
-       * {
-       *  xxx配置:{DC00010001:true}
-       * }
-       */
     }
-    if (item.name && !ConfigSaveLoading.value[`${item.name}`]) {
-      ConfigSaveLoading.value[`${item.name}`] = false;
-      /**
-       * ConfigSaveLoading示例
-       * {
-       *  xxx配置:false
-       * }
-       */
+    if (item.uuid && !ConfigSaveLoading.value[`${item.uuid}`]) {
+      ConfigSaveLoading.value[`${item.uuid}`] = false;
     }
   });
 };
-onMounted(async () => {
-  // const ConfigPageString = window.localStorage.getItem("ConfigPage");
-  // 从服务器获取页面数据
+
+const loadGroups = async () => {
   const {
     data: { status, data, message },
-  } = await SystemConfigControllerGetSystemPageConfig();
+  } = await ConfigGroupControllerList();
   if (status == 1) {
-    const ConfigPageString = data;
-    oldConfigPage = data;
-    if (ConfigPageString) {
-      ConfigPage.value = JSON.parse(ConfigPageString);
-    }
-    if (!ConfigPage.value.group) {
-      ConfigPage.value.group = [];
-    }
+    groupList.value = data || [];
     paramInit();
-    const {
-      data: { status, data: resData, message },
-    } = await SystemConfigControllerGetAll();
-    if (status == 1) {
-      resData.forEach((item: SystemConfigDto) => {
-        if (item.confSelect) {
-          ConfigResValueList.value[item.confSelect] = item;
-          /**
-           * ConfigResValueList示例
-           * {
-           *  DC00010001:{}
-           * }
-           */
-        }
-      });
-    } else {
-      alertWarning(message);
-    }
+  } else {
+    alertWarning(message);
+  }
+};
+
+onMounted(async () => {
+  await loadGroups();
+  const {
+    data: { status, data: resData, message },
+  } = await SystemConfigControllerGetAll();
+  if (status == 1) {
+    resData.forEach((item: SystemConfigDto) => {
+      if (item.confSelect) {
+        ConfigResValueList.value[item.confSelect] = item;
+      }
+    });
   } else {
     alertWarning(message);
   }
 });
-/**
- * 保存编辑页面配置
- */
 </script>
 
 <script lang="ts">

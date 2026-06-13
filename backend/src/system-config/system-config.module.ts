@@ -4,22 +4,21 @@ import { SystemLogModule } from 'src/system-log/system-log.module';
 import { SystemConfigController } from './system-config.controller';
 import { SystemConfigService } from './system-config.service';
 import { SystemConfig, SystemConfigSchema } from './dto/system-config.schema';
+import { ConfigGroup, ConfigGroupSchema, ConfigGroupItem, ConfigGroupItemSchema } from './dto/config-group.schema';
+import { ConfigGroupService } from './config-group.service';
+import { ConfigGroupController } from './config-group.controller';
 
-/**
- * TODO 实现自定义配置，重构SystemConfig
- * 分组
- *  UUID
- *  分组名称
- *  标签名称
- *  标签链接
- * 分组元素关系
- *  分组UUID
- *  dicCode：不能重复
- */
 @Module({
-    imports: [MongooseModule.forFeature([{ name: SystemConfig.name, schema: SystemConfigSchema }]), SystemLogModule],
-    providers: [SystemConfigService],
-    exports: [SystemConfigService],
-    controllers: [SystemConfigController]
+    imports: [
+        MongooseModule.forFeature([
+            { name: SystemConfig.name, schema: SystemConfigSchema },
+            { name: ConfigGroup.name, schema: ConfigGroupSchema },
+            { name: ConfigGroupItem.name, schema: ConfigGroupItemSchema },
+        ]),
+        SystemLogModule
+    ],
+    providers: [SystemConfigService, ConfigGroupService],
+    exports: [SystemConfigService, ConfigGroupService],
+    controllers: [SystemConfigController, ConfigGroupController]
 })
 export class SystemConfigModule { }

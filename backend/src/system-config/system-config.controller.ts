@@ -92,9 +92,10 @@ export class SystemConfigController {
         }
         return info;
     }
+    /** @deprecated 已迁移至 ConfigGroupController，请使用 GET /configGroup/list */
     @Get("getSystemPageConfig")
     @AuthTag('getSystemPageConfig')
-    @ApiOperation({ description: 'getSystemPageConfig:获取【参数配置】页面配置信息' })
+    @ApiOperation({ description: '[已废弃] getSystemPageConfig:获取【参数配置】页面配置信息，请使用 GET /configGroup/list' })
     @UseGuards(JwtAuthGuard, PowerGuard)
     async getSystemPageConfig(@Req() req: any): Promise<ResponseInfoDto<String>> {
         const info = new ResponseInfoDto<String>(req);
@@ -105,9 +106,10 @@ export class SystemConfigController {
         }
         return info;
     }
+    /** @deprecated 已迁移至 ConfigGroupController，请使用 POST /configGroup/saveValues/:uuid */
     @Post("updateSystemPageConfig")
     @AuthTag('updateSystemPageConfig')
-    @ApiOperation({ description: 'updateSystemPageConfig:更新【参数配置】页面配置信息' })
+    @ApiOperation({ description: '[已废弃] updateSystemPageConfig:更新【参数配置】页面配置信息，请使用 POST /configGroup/saveValues/:uuid' })
     @UseGuards(JwtAuthGuard, PowerGuard)
     async updateSystemPageConfig(@Body() form: SystemConfig, @Req() req: any): Promise<ResponseInfoDto<any>> {
         const info = new ResponseInfoDto<any>(req);
