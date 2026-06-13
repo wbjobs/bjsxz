@@ -15,6 +15,7 @@ export const connect = () => {
   let socket = io(uri, {
     query: {
       Authorization: `Bearer ${getToken()}`,
+      client: "miniProgram",
     },
     transports: ["websocket"],
     timeout: 5000,

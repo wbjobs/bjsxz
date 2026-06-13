@@ -87,8 +87,13 @@ export class MemberManagementDto {
     rankText!: string;
     
     /**
-     * 用户socket连接的id,不为空则在线，为空则不在线
+     * 在线连接列表，每个元素代表一个在线的端；为空则全部离线
      */
-    socketId!: string;
-    
+    connections?: any[];
+
+    /**
+     * 是否在线（至少一个端在线），由后端分页接口派生返回
+     */
+    online?: boolean;
+
 }

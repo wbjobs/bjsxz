@@ -1,5 +1,5 @@
 
-import { Injectable, UseFilters, UseGuards } from "@nestjs/common";
+import { Injectable, Logger, UseFilters, UseGuards } from "@nestjs/common";
 import {
     ConnectedSocket,
     MessageBody,
@@ -14,6 +14,8 @@ import { WSReq } from "src/decorator/ws-req.decorator";
 import { MEMBER_TASK_TYPE, MemberTaskDto } from "src/member-management/dto/member-task.dto";
 import { MemberManagementService } from "src/member-management/member-management.service";
 import { CreateTaskService } from "src/task-management/create-task.service";
+import { MessageService } from "src/message/message.service";
+import { toClientType } from "src/common-dto/client-type.enum";
 /**
  * 服务端参考
  * 官方文档： https://nestjs.bootcss.com/websockets/gateways.html
@@ -27,31 +29,56 @@ export class WsGateway implements OnGatewayConnection {
     @WebSocketServer()
     server: Server;
 
+    private readonly logger = new Logger(WsGateway.name);
+
     constructor(
         private memberManagementService: MemberManagementService,
-        // private createTaskService: CreateTaskService
+        private createTaskService: CreateTaskService,
+        private messageService: MessageService,
     ) {
         this.memberManagementService.allOffline();
     }
     @WSReq()
     async handleConnection(client: Socket, req: any) {
-        console.log('客户端连接成功', client.id);
-        // 用户上线 根据userUUID，设置上线的socket.id;
-        // await this.createTaskService.createTask(new MemberTaskDto(
-        //     req.user.UUID,
-        //     MEMBER_TASK_TYPE.上线,
-        //     client.id
-        // ))
+        // 端类型：握手 query.client，缺省回退到小程序
+        const clientType = toClientType(client.handshake?.query?.client);
+        console.log('客户端连接成功', client.id, clientType);
+        // 用户上线：经任务队列把该端的连接写入会员的 connections
+        await this.createTaskService.createTask(new MemberTaskDto(
+            req.user.UUID,
+            MEMBER_TASK_TYPE.上线,
+            client.id,
+            clientType,
+        ));
+        // 补发离线期间堆积的未发送消息（仅当前端），下发后标记已发送
+        try {
+            const undelivered = await this.messageService.getUndelivered(req.user.UUID, clientType);
+            for (const record of undelivered) {
+                client.emit('message', {
+                    messageUUID: record.messageUUID,
+                    batchId: record.batchId,
+                    title: record.title,
+                    content: record.content,
+                    type: record.type,
+                });
+                await this.messageService.markSent(record.messageUUID, client.id);
+            }
+            if (undelivered.length) {
+                this.logger.log(`重连补发 ${undelivered.length} 条消息 UUID:${req.user.UUID} 端:${clientType}`);
+            }
+        } catch (e) {
+            this.logger.error('补发离线消息失败', e);
+        }
 
         client.on('disconnect', async () => {
-            console.log('客户端连接销毁', client.id);
-            // 用户下线 根据userUUID，删除下线的socket.id
-            // await this.createTaskService.createTask(new MemberTaskDto(
-            //     req.user.UUID,
-            //     MEMBER_TASK_TYPE.下线,
-            //     ""
-            // ))
-            // TODO: 消息模块 {userUUID,client:[miniProgram,admin],message:JSON,状态：已发送，未发送};
+            console.log('客户端连接销毁', client.id, clientType);
+            // 用户下线：经任务队列移除该端对应 socket 的连接
+            await this.createTaskService.createTask(new MemberTaskDto(
+                req.user.UUID,
+                MEMBER_TASK_TYPE.下线,
+                client.id,
+                clientType,
+            ));
         });
         client.emit('message', "连接成功");
     }

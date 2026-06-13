@@ -2,6 +2,26 @@ import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
 import { ApiProperty } from "@nestjs/swagger";
 import { Document } from 'mongoose';
 import { BaseSchema } from "src/common-dto/base.schema";
+import { CLIENT_TYPE } from "src/common-dto/client-type.enum";
+
+/**
+ * 会员的单个端连接（同一会员可多端同时在线）
+ */
+@Schema({ _id: false })
+export class MemberConnection {
+    @ApiProperty({ description: 'socket连接id' })
+    @Prop()
+    socketId: string;
+
+    @ApiProperty({ description: '端类型：miniProgram/admin' })
+    @Prop()
+    client: CLIENT_TYPE;
+
+    @ApiProperty({ description: '连接时间' })
+    @Prop()
+    connectAt: Date;
+}
+export const MemberConnectionSchema = SchemaFactory.createForClass(MemberConnection);
 
 @Schema()
 export class MemberManagement extends BaseSchema {
@@ -88,10 +108,11 @@ export class MemberManagement extends BaseSchema {
     rankText: String;
 
     @ApiProperty({
-        description: '用户socket连接的id,不为空则在线，为空则不在线',
+        description: '在线连接列表，每个元素代表一个在线的端；为空则全部不在线',
+        type: [MemberConnection],
     })
-    @Prop()
-    socketId: String;
+    @Prop({ type: [MemberConnectionSchema], default: [] })
+    connections: MemberConnection[];
 }
 export type MemberManagementDocument = MemberManagement & Document;
 

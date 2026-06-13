@@ -1,8 +1,9 @@
+import { CLIENT_TYPE } from "src/common-dto/client-type.enum";
 import { TaskDto } from "src/task-management/dto/task.dto"
 
 const TASK_TAG = 'member_task';
 export class MemberTaskDto extends TaskDto<MemberTaskCommand> {
-    constructor(UUID: string, type: MEMBER_TASK_TYPE, socketId: string, msg?: string) {
+    constructor(UUID: string, type: MEMBER_TASK_TYPE, socketId: string, client: CLIENT_TYPE, msg?: string) {
         super();
         this.tag = TASK_TAG;
         this.message = msg;
@@ -11,6 +12,7 @@ export class MemberTaskDto extends TaskDto<MemberTaskCommand> {
         this.data.type = type;
         this.data.typeText = MEMBER_TASK_TYPE_TEXT[type];
         this.data.data = socketId;
+        this.data.client = client;
     }
 }
 export const isMemberTask = (t: TaskDto<any>) => {
@@ -35,7 +37,11 @@ export class MemberTaskCommand {
      */
     UUID: string;
     /**
-     * 传输数据
+     * 端类型（上线/下线针对的端）
+     */
+    client: CLIENT_TYPE;
+    /**
+     * 传输数据（此处为 socketId）
      */
     data: any;
 }

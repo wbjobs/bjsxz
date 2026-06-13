@@ -12,7 +12,6 @@ const antiShake: TaskDto<MemberTaskCommand>[] = [];
 @Injectable()
 export class MemberTaskService implements TaskRunService {
     private readonly logger = new Logger(MemberTaskService.name);
-    private readonly req = { userName: '系统-会员任务' }
 
     constructor(
         private memberManagementService: MemberManagementService,
@@ -26,14 +25,17 @@ export class MemberTaskService implements TaskRunService {
         antiShake.push(task);
         const runTask = async () => {
             if (antiShake.length > 0) {
-                const { data } = antiShake.pop();
+                // 先进先出，保证多端连接/下线事件按到达顺序处理
+                const { data } = antiShake.shift();
                 const start = new Date();
-                switch (data.type) {
+                switch (Number(data.type)) {
                     case MEMBER_TASK_TYPE.上线:
-                        await this.memberManagementService.updateOnlineStatus(data.UUID, data.data, this.req);
+                        await this.memberManagementService.addConnection(data.UUID, data.data, data.client);
+                        this.logger.log(`会员上线 UUID:${data.UUID} 端:${data.client} socket:${data.data}`);
                         break;
                     case MEMBER_TASK_TYPE.下线:
-                        await this.memberManagementService.updateOnlineStatus(data.UUID, "", this.req);
+                        await this.memberManagementService.removeConnection(data.UUID, data.data);
+                        this.logger.log(`会员下线 UUID:${data.UUID} 端:${data.client} socket:${data.data}`);
                         break;
                 }
                 this.logger.log(`耗时：${((new Date().getTime() - start.getTime()) / 1000).toFixed(2)}s`)

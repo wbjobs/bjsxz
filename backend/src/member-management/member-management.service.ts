@@ -4,7 +4,7 @@ import { ObjectId } from "mongodb";
 import { Model } from 'mongoose';
 import { PageResponseDto } from 'src/common-dto/page-response.dto';
 import { FileUploadService } from 'src/file-upload/file-upload.service';
-import { MemberManagement, MemberManagementDocument } from './dto/member-management.schema';
+import { MemberManagement, MemberManagementDocument, MemberConnection } from './dto/member-management.schema';
 import { MemberPageForm } from './dto/member-management-page-form.dto';
 import { v4 as uuidV4 } from 'uuid';
 import { SystemConfigService } from '../system-config/system-config.service';
@@ -17,6 +17,7 @@ import { WalletManagement } from 'src/wallet-management/dto/wallet-management.sc
 import { DC0008 } from 'src/data-dictionary/dic-enum';
 import { SystemLogService } from 'src/system-log/system-log.service';
 import { RedisCacheService } from 'src/redis-cache/redis-cache.service';
+import { CLIENT_TYPE } from 'src/common-dto/client-type.enum';
 
 @Injectable()
 export class MemberManagementService {
@@ -84,49 +85,78 @@ export class MemberManagementService {
         return await this.memberManagementModel.updateOne({ _id: new ObjectId(id) }, { $set: { ...data } });
     }
     /**
-     * 修改用户在线状态
-     * @param UUID 用户UUID
-     * @param clientId 不为空则在线，为空则不在线
-     * @param req 
-     * @returns 
+     * 会员某个端上线：先移除该端旧的连接（重连/异常掉线残留），再写入新连接，
+     * 保证同一会员每个端最多一条在线记录，不同端可同时在线。
+     * @param UUID 会员UUID
+     * @param socketId 新连接的socketId
+     * @param client 端类型
      */
-    async updateOnlineStatus(UUID: string, socketId: string, req: any): Promise<any> {
-        const member = await this.getDetailByUUID(UUID);
-        if (member) {
-            if (socketId) {
-                // this.systemLogService.create(
-                //     '上线',
-                //     `会员${member.userName}(${member.openId}),上线(${socketId})`,
-                //     { user: member }
-                // )
-            } else {
-                // this.systemLogService.create(
-                //     '下线',
-                //     `会员${member.userName}(${member.openId}),下线(${member.socketId})`,
-                //     { user: member }
-                // )
+    async addConnection(UUID: string, socketId: string, client: CLIENT_TYPE): Promise<any> {
+        await this.memberManagementModel.updateOne({ UUID }, { $pull: { connections: { client } } });
+        return await this.memberManagementModel.updateOne(
+            { UUID },
+            {
+                $push: { connections: { socketId, client, connectAt: new Date() } },
+                $set: { updateDate: new Date() },
             }
-            member.socketId = socketId;
-            return await this.update(member, member._id, req);
-        }
+        );
     }
 
     /**
-     * 让所有用户下线
+     * 会员某个端下线：按 socketId 移除对应连接。
+     * @param UUID 会员UUID
+     * @param socketId 下线的socketId
+     */
+    async removeConnection(UUID: string, socketId: string): Promise<any> {
+        return await this.memberManagementModel.updateOne(
+            { UUID },
+            { $pull: { connections: { socketId } }, $set: { updateDate: new Date() } }
+        );
+    }
+
+    /**
+     * 获取会员当前在线的连接，可按端类型过滤。
+     * @param UUID 会员UUID
+     * @param clients 仅返回这些端的连接，缺省返回全部
+     */
+    async getOnlineConnections(UUID: string, clients?: CLIENT_TYPE[]): Promise<MemberConnection[]> {
+        const member = await this.memberManagementModel.findOne({ UUID }, { connections: 1 });
+        if (!member || !member.connections) {
+            return [];
+        }
+        if (clients && clients.length) {
+            return member.connections.filter(c => clients.includes(c.client));
+        }
+        return member.connections;
+    }
+
+    /**
+     * 让所有用户下线（服务重启时调用，清空所有连接）
      */
     async allOffline() {
-        await this.memberManagementModel.updateMany({}, { $set: { socketId: "" } });
+        await this.memberManagementModel.updateMany({}, { $set: { connections: [] } });
     }
     /**
-     * 在线统计
+     * 在线统计：总数、在线人数（至少一个端在线）、离线人数，以及各端在线人数。
      */
     async onlineStatistics() {
         const total = await this.memberManagementModel.countDocuments();
-        const online = await this.memberManagementModel.countDocuments({ socketId: { $ne: null } });
+        const online = await this.memberManagementModel.countDocuments({ 'connections.0': { $exists: true } });
+        const byClientAgg = await this.memberManagementModel.aggregate([
+            { $match: { 'connections.0': { $exists: true } } },
+            { $unwind: '$connections' },
+            { $group: { _id: '$connections.client', members: { $addToSet: '$UUID' } } },
+            { $project: { _id: 0, client: '$_id', online: { $size: '$members' } } },
+        ]);
+        const byClient: Record<string, number> = {};
+        byClientAgg.forEach(item => {
+            byClient[item.client] = item.online;
+        });
         return {
             total,
             online,
-            offline: total - online
+            offline: total - online,
+            byClient,
         }
 
     }
@@ -259,6 +289,7 @@ export class MemberManagementService {
         for (const key in list) {
             pageData.list.push({
                 ...list[key]['_doc'],
+                online: (list[key].connections?.length ?? 0) > 0,
                 wallet: await this.walletManagementService.getDetailByBindUserUUID(list[key].UUID)
             })
         }
@@ -303,7 +334,7 @@ export class MemberManagementService {
      * @returns 
      */
     async getList(): Promise<MemberManagement[]> {
-        return await this.memberManagementModel.find({}, { userName: 1, UUID: 1, openId: 1, avatar: 1, phoneNumber: 1 });
+        return await this.memberManagementModel.find({}, { userName: 1, UUID: 1, openId: 1, avatar: 1, phoneNumber: 1, connections: 1 });
     }
     /**
      * 给会员追加新的角色

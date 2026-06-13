@@ -38,23 +38,23 @@
           </div>
         </template>
       </el-table-column>
-      <el-table-column prop="socketId" label="状态">
+      <el-table-column prop="online" label="状态">
         <template #default="scope">
           <div style="display: flex; align-items: center">
             <el-tooltip
               effect="dark"
-              :content="scope.row.socketId ? '在线' : '离线'"
+              :content="scope.row.online ? '在线' : '离线'"
               placement="bottom"
             >
               <div
                 :class="{
-                  online: scope.row.socketId,
-                  offline: !scope.row.socketId,
+                  online: scope.row.online,
+                  offline: !scope.row.online,
                 }"
               ></div>
             </el-tooltip>
             <span>
-              {{ scope.row.socketId ? "在线" : "离线" }}
+              {{ scope.row.online ? "在线" : "离线" }}
             </span>
           </div>
         </template>
