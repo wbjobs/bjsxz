@@ -139,7 +139,7 @@ export class WithdrawalNotificationService {
         } else {
             // 员工：从 userSnapshot 中取
             const snapshot = this.parseSnapshot(withdrawal);
-            return snapshot?.unionid || null;
+            return snapshot?.unionid || snapshot?.unionID || null;
         }
     }
 
