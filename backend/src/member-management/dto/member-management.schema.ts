@@ -88,10 +88,17 @@ export class MemberManagement extends BaseSchema {
     rankText: String;
 
     @ApiProperty({
-        description: '用户socket连接的id,不为空则在线，为空则不在线',
+        description: '用户socket连接列表，数组不为空则在线，为空则不在线',
     })
-    @Prop()
-    socketId: String;
+    @Prop({
+        type: [{
+            socketId: { type: String },
+            deviceType: { type: String },
+            connectedAt: { type: Date }
+        }],
+        default: []
+    })
+    connections: { socketId: string; deviceType: string; connectedAt: Date }[];
 }
 export type MemberManagementDocument = MemberManagement & Document;
 

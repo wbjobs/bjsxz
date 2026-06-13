@@ -9,9 +9,23 @@
         >
           新增
         </el-button>
+        <el-button
+          type="success"
+          v-if="btnShow('pushMessage-memberManagement')"
+          :disabled="selectedRows.length === 0"
+          @click="pushMessage()"
+        >
+          推送消息{{ selectedRows.length > 0 ? `(${selectedRows.length})` : '' }}
+        </el-button>
       </MemberManagementSearch>
     </div>
-    <el-table v-loading="listLoading" :data="list" row-key="_id">
+    <el-table
+      v-loading="listLoading"
+      :data="list"
+      row-key="_id"
+      @selection-change="handleSelectionChange"
+    >
+      <el-table-column type="selection" width="55" />
       <el-table-column width="80" label="序号">
         <template #default="scope">
           {{ (params.pageIndex - 1) * params.pageSize + scope.$index + 1 }}
@@ -38,23 +52,23 @@
           </div>
         </template>
       </el-table-column>
-      <el-table-column prop="socketId" label="状态">
+      <el-table-column prop="connections" label="状态">
         <template #default="scope">
           <div style="display: flex; align-items: center">
             <el-tooltip
               effect="dark"
-              :content="scope.row.socketId ? '在线' : '离线'"
+              :content="scope.row.connections?.length > 0 ? `在线(${scope.row.connections.length}端)` : '离线'"
               placement="bottom"
             >
               <div
                 :class="{
-                  online: scope.row.socketId,
-                  offline: !scope.row.socketId,
+                  online: scope.row.connections?.length > 0,
+                  offline: !scope.row.connections?.length,
                 }"
               ></div>
             </el-tooltip>
             <span>
-              {{ scope.row.socketId ? "在线" : "离线" }}
+              {{ scope.row.connections?.length > 0 ? `在线(${scope.row.connections.length}端)` : "离线" }}
             </span>
           </div>
         </template>
@@ -100,7 +114,7 @@
           }}
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="310">
+      <el-table-column label="操作" width="380">
         <template #default="scope">
           <el-button-group class="ml-4">
             <el-button
@@ -117,6 +131,13 @@
               @click="editWalletDetail(scope.row)"
             >
               钱包管理
+            </el-button>
+            <el-button
+              v-if="btnShow('pushMessage-memberManagement')"
+              type="success"
+              @click="pushMessage(scope.row)"
+            >
+              推送
             </el-button>
             <el-popconfirm
               confirm-button-text="确定"
@@ -155,6 +176,7 @@
     </div>
     <MemberManagementForm ref="memberManagementFormRef" @Refresh="getPage" />
     <WalletDetail ref="walletDetailRef" @Refresh="getPage" />
+    <PushMessage ref="pushMessageRef" />
   </div>
 </template>
 <script lang="ts">
@@ -169,6 +191,7 @@ import { Delete, Edit } from "@element-plus/icons-vue";
 import { btnShow } from "@/utils/buttonShow";
 import MemberManagementForm from "@/views/memberManagement/components/MemberManagementForm.vue";
 import MemberManagementSearch from "@/views/memberManagement/components/MemberManagementSearch.vue";
+import PushMessage from "@/views/memberManagement/components/PushMessage.vue";
 import {
   MemberManagementControllerGetPage,
   MemberManagementControllerDelete,
@@ -179,9 +202,11 @@ import { alertSuccess, alertWarning } from "@/utils/message";
 import WalletDetail from "@/views/walletManagement/WalletDetail.vue";
 const memberManagementFormRef = ref();
 const walletDetailRef = ref();
+const pushMessageRef = ref();
 const listLoading = ref(false);
 const list = ref(new Array<MemberManagementDto>());
 const total = ref(0);
+const selectedRows = ref<MemberManagementDto[]>([]);
 const params = ref({
   pageIndex: 1,
   pageSize: 10,
@@ -205,6 +230,18 @@ const editWalletDetail = (item: MemberManagementDto) => {
 };
 const add = () => {
   memberManagementFormRef.value.open();
+};
+const handleSelectionChange = (rows: MemberManagementDto[]) => {
+  selectedRows.value = rows;
+};
+const pushMessage = (item?: MemberManagementDto) => {
+  if (item) {
+    // 单个用户推送
+    pushMessageRef.value.open([item]);
+  } else {
+    // 批量推送
+    pushMessageRef.value.open(selectedRows.value);
+  }
 };
 type SearchDto = {
   keyWord: string;

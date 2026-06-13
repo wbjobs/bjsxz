@@ -6,6 +6,9 @@ import { RabbitMQModule } from '@golevelup/nestjs-rabbitmq';
 import { EnvConfig } from 'src/utils/env-config';
 import { CreateTaskService } from './create-task.service';
 import { MemberManagementModule } from 'src/member-management/member-management.module';
+import { MemberTaskService } from 'src/member-management/member-task.service';
+import { MemberMessageModule } from 'src/message-management/member-message.module';
+import { WSModule } from 'src/web-socket/ws.module';
 import { WeChatApiModule } from 'src/wechat-api/wechat-api.module';
 import { RedisCacheModule } from 'src/redis-cache/redis-cache.module';
 const envConfig = new EnvConfig();
@@ -21,10 +24,12 @@ const envConfig = new EnvConfig();
             },
         }),
         MemberManagementModule,
+        MemberMessageModule,
+        WSModule,
         WeChatApiModule,
         RedisCacheModule
     ],
-    providers: [CronTaskService, CreateTaskService, RunTaskService],
+    providers: [CronTaskService, CreateTaskService, RunTaskService, MemberTaskService],
     exports: [CronTaskService, RunTaskService],
     controllers: []
 })

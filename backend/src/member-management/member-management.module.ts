@@ -8,8 +8,6 @@ import { MemberManagement, MemberManagementSchema } from './dto/member-managemen
 import { SystemConfigModule } from '../system-config/system-config.module';
 import { TransactionModule } from 'src/transaction/transaction.module';
 import { WalletManagementModule } from 'src/wallet-management/wallet-management.module';
-import { TaskManagementModule } from 'src/task-management/task-management.module';
-import { MemberTaskService } from './member-task.service';
 import { RedisCacheModule } from 'src/redis-cache/redis-cache.module';
 
 @Module({
@@ -20,11 +18,10 @@ import { RedisCacheModule } from 'src/redis-cache/redis-cache.module';
         WalletManagementModule,
         SystemConfigModule,
         FileUploadModule,
-        // TaskManagementModule,
         RedisCacheModule
     ],
-    providers: [MemberManagementService, MemberTaskService],
-    exports: [MemberManagementService, MemberTaskService],
+    providers: [MemberManagementService],
+    exports: [MemberManagementService],
     controllers: [MemberManagementController]
 })
 export class MemberManagementModule { }

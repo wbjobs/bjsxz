@@ -84,51 +84,127 @@ export class MemberManagementService {
         return await this.memberManagementModel.updateOne({ _id: new ObjectId(id) }, { $set: { ...data } });
     }
     /**
-     * 修改用户在线状态
+     * 用户上线 - 添加连接
      * @param UUID 用户UUID
-     * @param clientId 不为空则在线，为空则不在线
-     * @param req 
-     * @returns 
+     * @param socketId socket连接id
+     * @param deviceType 设备类型
+     * @param req
+     * @returns
      */
-    async updateOnlineStatus(UUID: string, socketId: string, req: any): Promise<any> {
+    async addConnection(UUID: string, socketId: string, deviceType: string, req: any): Promise<any> {
         const member = await this.getDetailByUUID(UUID);
         if (member) {
-            if (socketId) {
-                // this.systemLogService.create(
-                //     '上线',
-                //     `会员${member.userName}(${member.openId}),上线(${socketId})`,
-                //     { user: member }
-                // )
-            } else {
-                // this.systemLogService.create(
-                //     '下线',
-                //     `会员${member.userName}(${member.openId}),下线(${member.socketId})`,
-                //     { user: member }
-                // )
-            }
-            member.socketId = socketId;
-            return await this.update(member, member._id, req);
+            this.systemLogService.create(
+                '上线',
+                `会员${member.userName}(${member.openId}),上线(${socketId}),设备:${deviceType}`,
+                { user: member }
+            );
+            return await this.memberManagementModel.updateOne(
+                { UUID },
+                {
+                    $push: {
+                        connections: { socketId, deviceType, connectedAt: new Date() }
+                    },
+                    $set: {
+                        updateUser: req?.userName || req?.user?.userName,
+                        updateDate: new Date()
+                    }
+                }
+            );
         }
+    }
+
+    /**
+     * 用户下线 - 移除连接
+     * @param UUID 用户UUID
+     * @param socketId socket连接id
+     * @param req
+     * @returns
+     */
+    async removeConnection(UUID: string, socketId: string, req: any): Promise<any> {
+        const member = await this.getDetailByUUID(UUID);
+        if (member) {
+            this.systemLogService.create(
+                '下线',
+                `会员${member.userName}(${member.openId}),下线(${socketId})`,
+                { user: member }
+            );
+            return await this.memberManagementModel.updateOne(
+                { UUID },
+                {
+                    $pull: { connections: { socketId } },
+                    $set: {
+                        updateUser: req?.userName || req?.user?.userName,
+                        updateDate: new Date()
+                    }
+                }
+            );
+        }
+    }
+
+    /**
+     * 兼容旧接口 - 修改用户在线状态
+     * @param UUID 用户UUID
+     * @param socketId 不为空则在线，为空则不在线
+     * @param req
+     * @returns
+     */
+    async updateOnlineStatus(UUID: string, socketId: string, req: any): Promise<any> {
+        if (socketId) {
+            return this.addConnection(UUID, socketId, 'miniProgram', req);
+        } else {
+            // 清空所有连接（全部下线）
+            return await this.memberManagementModel.updateOne(
+                { UUID },
+                {
+                    $set: {
+                        connections: [],
+                        updateUser: req?.userName || req?.user?.userName,
+                        updateDate: new Date()
+                    }
+                }
+            );
+        }
+    }
+
+    /**
+     * 根据socketId查找用户UUID
+     */
+    async getUUIDBySocketId(socketId: string): Promise<string | null> {
+        const member = await this.memberManagementModel.findOne(
+            { 'connections.socketId': socketId },
+            { UUID: 1 }
+        );
+        return member?.UUID || null;
+    }
+
+    /**
+     * 获取用户的所有socketId列表
+     */
+    async getSocketIds(UUID: string): Promise<string[]> {
+        const member = await this.memberManagementModel.findOne({ UUID }, { connections: 1 });
+        return member?.connections?.map(c => c.socketId) || [];
     }
 
     /**
      * 让所有用户下线
      */
     async allOffline() {
-        await this.memberManagementModel.updateMany({}, { $set: { socketId: "" } });
+        await this.memberManagementModel.updateMany({}, { $set: { connections: [] } });
     }
     /**
      * 在线统计
      */
     async onlineStatistics() {
         const total = await this.memberManagementModel.countDocuments();
-        const online = await this.memberManagementModel.countDocuments({ socketId: { $ne: null } });
+        const online = await this.memberManagementModel.countDocuments({
+            connections: { $exists: true, $ne: [], $not: { $size: 0 } }
+        });
         return {
             total,
             online,
             offline: total - online
         }
-
     }
     async updateByUUID(data: MemberManagement, UUID: string, req: any): Promise<any> {
         data.updateUser = req?.user?.userName;

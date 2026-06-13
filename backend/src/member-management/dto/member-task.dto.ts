@@ -2,7 +2,7 @@ import { TaskDto } from "src/task-management/dto/task.dto"
 
 const TASK_TAG = 'member_task';
 export class MemberTaskDto extends TaskDto<MemberTaskCommand> {
-    constructor(UUID: string, type: MEMBER_TASK_TYPE, socketId: string, msg?: string) {
+    constructor(UUID: string, type: MEMBER_TASK_TYPE, socketId: string, deviceType: string = 'miniProgram', msg?: string) {
         super();
         this.tag = TASK_TAG;
         this.message = msg;
@@ -11,6 +11,7 @@ export class MemberTaskDto extends TaskDto<MemberTaskCommand> {
         this.data.type = type;
         this.data.typeText = MEMBER_TASK_TYPE_TEXT[type];
         this.data.data = socketId;
+        this.data.deviceType = deviceType;
     }
 }
 export const isMemberTask = (t: TaskDto<any>) => {
@@ -35,7 +36,11 @@ export class MemberTaskCommand {
      */
     UUID: string;
     /**
-     * 传输数据
+     * socketId
      */
     data: any;
+    /**
+     * 设备类型
+     */
+    deviceType: string;
 }

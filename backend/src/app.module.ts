@@ -29,6 +29,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { WSModule } from './web-socket/ws.module';
 import { WithdrawalManagementModule } from './withdrawal-management/withdrawal-management.module';
 import { BullTaskModule } from './task-management/bull-task.module';
+import { MemberMessageModule } from './message-management/member-message.module';
 const envConfig = new EnvConfig();
 @Module({
   imports: [
@@ -70,9 +71,10 @@ const envConfig = new EnvConfig();
     SmsApiModule,
     TreeClassificationModule,
     SystemDevModule,
-    // TaskManagementModule,
+    TaskManagementModule,
     TaskRunModule,
-    WithdrawalManagementModule
+    WithdrawalManagementModule,
+    MemberMessageModule
   ],
   controllers: [AppController],
   providers: [AppService],

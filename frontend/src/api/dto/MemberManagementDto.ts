@@ -87,8 +87,8 @@ export class MemberManagementDto {
     rankText!: string;
     
     /**
-     * 用户socket连接的id,不为空则在线，为空则不在线
+     * 用户socket连接列表，数组不为空则在线，为空则不在线
      */
-    socketId!: string;
-    
+    connections!: { socketId: string; deviceType: string; connectedAt: string }[];
+
 }
